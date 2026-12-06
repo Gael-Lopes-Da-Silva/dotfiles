@@ -7,10 +7,16 @@
 
   networking.hostName = "windows11";
 
-  programs.steam = {
-    enable = true;
-    remotePlay.openFirewall = true;
-    dedicatedServer.openFirewall = true;
+  programs = {
+    steam = {
+      enable = true;
+      remotePlay.openFirewall = true;
+      dedicatedServer.openFirewall = true;
+    };
+
+    gamescope = {
+      enable = true;
+    };
   };
 
   services.udev.extraRules = ''
