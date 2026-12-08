@@ -378,19 +378,6 @@
             include_commit_signature = false;
             disable_welcome_banner_animation = true;
             default_agent = "smart-approve";
-
-            models = [
-              {
-                name = "zai-glm-5-3";
-                provider = "mistral";
-                display_name = "GLM 5.3";
-              }
-              {
-                name = "mistral-large-4";
-                provider = "mistral";
-                display_name = "Mistral Large 4";
-              }
-            ];
           };
         };
 
