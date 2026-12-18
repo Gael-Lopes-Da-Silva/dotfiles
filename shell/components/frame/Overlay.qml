@@ -1,7 +1,6 @@
 // Per-screen layer. Hot corners reveal the chips, and this file places every widget in the frame.
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import qs.components.cast
 import qs.components.launcher
@@ -271,28 +270,6 @@ PanelWindow {
 		} else {
 			sessionTimer.restart()
 		}
-	}
-
-	function copyPickedColor(text) {
-		let data
-		try {
-			data = JSON.parse(String(text || "").trim())
-		} catch (e) {
-			return
-		}
-		const rgb = data && data.rgb
-		if (!rgb || rgb.length < 3)
-			return
-		let hex = "#"
-		for (let i = 0; i < 3; i++) {
-			const channel = Number(rgb[i])
-			if (!Number.isFinite(channel))
-				return
-			const byte = Math.round(Math.min(1, Math.max(0, channel)) * 255)
-			const pair = byte.toString(16)
-			hex += pair.length < 2 ? "0" + pair : pair
-		}
-		Quickshell.execDetached(["wl-copy", "--type", "text/plain", hex])
 	}
 
 	Frame {
@@ -690,16 +667,6 @@ PanelWindow {
 						sessionTimer.stop()
 						root.sessionMenu = !root.sessionMenu
 					}
-					onColorClicked: {
-						colorPick.exec(Config.session.colorCommand)
-						root.sessionMenu = false
-						root.sessionWanted = false
-					}
-					onShotClicked: {
-						Quickshell.execDetached(Config.session.screenshotCommand)
-						root.sessionMenu = false
-						root.sessionWanted = false
-					}
 				}
 			}
 		}
@@ -725,13 +692,6 @@ PanelWindow {
 		onTriggered: {
 			if (!radioCornerHover.hovered && !radioHover.hovered)
 				root.radioWanted = false
-		}
-	}
-
-	Process {
-		id: colorPick
-		stdout: StdioCollector {
-			onStreamFinished: root.copyPickedColor(this.text)
 		}
 	}
 

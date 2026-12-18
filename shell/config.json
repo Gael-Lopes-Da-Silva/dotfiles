@@ -277,14 +277,10 @@
     "micIcons": ["F036D", "F036C"]
   },
 
-  // Bottom-right chip: color picker, screenshot, and power.
+  // Bottom-right chip: power.
   "session": {
     "menuWidth": 240,
-    "colorIcon": "F020A",
-    "screenshotIcon": "F0E51",
     "powerIcon": "F0425",
-    "colorCommand": ["niri", "msg", "--json", "pick-color"],
-    "screenshotCommand": ["niri", "msg", "action", "screenshot", "--show-pointer", "false"],
     "actions": [
       { "icon": "F0904", "label": "Suspend", "command": ["systemctl", "suspend"] },
       { "icon": "F0709", "label": "Restart", "command": ["systemctl", "reboot"] },

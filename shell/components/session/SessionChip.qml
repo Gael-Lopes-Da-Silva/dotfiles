@@ -1,12 +1,10 @@
-// Bottom-right chip: color picker, screenshot, and power.
+// Bottom-right chip: power.
 import QtQuick
 import qs.lib
 
 Item {
 	id: root
 
-	signal colorClicked()
-	signal shotClicked()
 	signal powerClicked()
 
 	property bool powerOpen: false
@@ -17,7 +15,7 @@ Item {
 	height: implicitHeight
 
 	readonly property real buttonSize: {
-		const side = Math.max(powerIcon.implicitWidth, powerIcon.implicitHeight, shotIcon.implicitWidth, shotIcon.implicitHeight, colorIcon.implicitWidth, colorIcon.implicitHeight)
+		const side = Math.max(powerIcon.implicitWidth, powerIcon.implicitHeight)
 		return side + Theme.padding
 	}
 
@@ -25,66 +23,6 @@ Item {
 		id: row
 		anchors.centerIn: parent
 		spacing: Theme.gap
-
-		Item {
-			implicitWidth: root.buttonSize
-			implicitHeight: root.buttonSize
-			width: implicitWidth
-			height: implicitHeight
-
-			Rectangle {
-				anchors.fill: parent
-				radius: Theme.buttonRadius
-				color: colorHover.containsMouse ? Theme.ink(Theme.hover) : "transparent"
-			}
-
-			Text {
-				id: colorIcon
-				anchors.centerIn: parent
-				text: Config.icon(Config.session.colorIcon)
-				color: Theme.foreground
-				font.family: Theme.iconFont
-				font.pixelSize: Theme.chipIcon
-			}
-
-			MouseArea {
-				id: colorHover
-				anchors.fill: parent
-				hoverEnabled: true
-				cursorShape: Qt.PointingHandCursor
-				onClicked: root.colorClicked()
-			}
-		}
-
-		Item {
-			implicitWidth: root.buttonSize
-			implicitHeight: root.buttonSize
-			width: implicitWidth
-			height: implicitHeight
-
-			Rectangle {
-				anchors.fill: parent
-				radius: Theme.buttonRadius
-				color: shotHover.containsMouse ? Theme.ink(Theme.hover) : "transparent"
-			}
-
-			Text {
-				id: shotIcon
-				anchors.centerIn: parent
-				text: Config.icon(Config.session.screenshotIcon)
-				color: Theme.foreground
-				font.family: Theme.iconFont
-				font.pixelSize: Theme.chipIcon
-			}
-
-			MouseArea {
-				id: shotHover
-				anchors.fill: parent
-				hoverEnabled: true
-				cursorShape: Qt.PointingHandCursor
-				onClicked: root.shotClicked()
-			}
-		}
 
 		Item {
 			implicitWidth: root.buttonSize
