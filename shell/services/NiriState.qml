@@ -13,6 +13,7 @@ Singleton {
 	property var workspaces: []
 	property var windows: ({})
 	property var casts: ({})
+	property var lastFocused: ({})
 	property int revision: 0
 
 	property bool launcherOpen: false
@@ -72,7 +73,19 @@ Singleton {
 		}
 		if (focused)
 			return coversScreen(focused, screenWidth, screenHeight)
+		const lastId = lastFocused[active.id]
+		const last = lastId === undefined ? null : windows[lastId]
+		if (last && last.workspace_id === active.id)
+			return coversScreen(last, screenWidth, screenHeight)
 		return anyCovered
+	}
+
+	function rememberFocus(win) {
+		if (!win || win.is_focused !== true)
+			return
+		const next = Object.assign({}, lastFocused)
+		next[win.workspace_id] = win.id
+		lastFocused = next
 	}
 
 	function bump() {
@@ -198,8 +211,10 @@ Singleton {
 		} else if (event.WindowsChanged) {
 			const next = {}
 			const list = event.WindowsChanged.windows
-			for (let i = 0; i < list.length; i++)
+			for (let i = 0; i < list.length; i++) {
 				next[list[i].id] = list[i]
+				rememberFocus(list[i])
+			}
 			windows = next
 		} else if (event.WindowOpenedOrChanged) {
 			const win = event.WindowOpenedOrChanged.window
@@ -214,6 +229,7 @@ Singleton {
 			}
 			next[win.id] = win
 			windows = next
+			rememberFocus(win)
 		} else if (event.WindowClosed) {
 			const next = Object.assign({}, windows)
 			delete next[event.WindowClosed.id]
@@ -230,6 +246,8 @@ Singleton {
 				})
 			}
 			windows = next
+			if (id !== null && id !== undefined && next[id])
+				rememberFocus(next[id])
 		} else if (event.CastsChanged) {
 			const next = {}
 			const list = event.CastsChanged.casts || []
