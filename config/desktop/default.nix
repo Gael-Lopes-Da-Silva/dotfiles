@@ -8,14 +8,21 @@
   networking.hostName = "windows11";
 
   programs = {
+    gamemode = {
+      enable = true;
+
+      settings = {
+        custom = {
+          start = "${pkgs.libnotify}/bin/notify-send 'GameMode started'";
+          end = "${pkgs.libnotify}/bin/notify-send 'GameMode ended'";
+        };
+      };
+    };
+
     steam = {
       enable = true;
       remotePlay.openFirewall = true;
       dedicatedServer.openFirewall = true;
-    };
-
-    gamescope = {
-      enable = true;
     };
   };
 

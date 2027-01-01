@@ -44,10 +44,12 @@
       efi.canTouchEfiVariables = true;
     };
 
-    consoleLogLevel = 3;
+    consoleLogLevel = 0;
 
     kernelPackages = pkgs.linuxPackages_latest;
-    kernelModules = [ "v4l2loopback" ];
+    kernelModules = [
+      "v4l2loopback"
+    ];
 
     extraModulePackages = with config.boot.kernelPackages; [
       v4l2loopback
@@ -113,22 +115,14 @@
       };
     };
 
-    displayManager.ly = {
+    greetd = {
       enable = true;
 
       settings = {
-        animation = "none";
-        session_log = ".cache/ly/session.log";
-        clock = null;
-        bigclock = true;
-        blank_box = false;
-        hide_borders = true;
-        corner_bottom_left = "";
-        corner_bottom_right = "";
-        corner_top_left = "";
-        corner_top_right = "numlock,capslock";
-        load = true;
-        save = true;
+        default_session = {
+          command = "${pkgs.niri}/bin/niri-session > /dev/null 2>&1";
+          user = "gael";
+        };
       };
     };
 
@@ -160,17 +154,6 @@
 
       audio.enable = true;
       wireplumber.enable = true;
-
-      extraConfig = {
-        pipewire = {
-          "context.properties" = {
-            "default.clock.rate" = 48000;
-            "default.clock.quantum" = 2048;
-            "default.clock.min-quantum" = 2048;
-            "default.clock.max-quantum" = 8192;
-          };
-        };
-      };
     };
   };
 
@@ -472,7 +455,7 @@
             bind "\"\e[Z\":menu-complete-backward"
 
             function set_prompt() {
-              PS1='\[\e[102m\] \[\e[1m\]\w\[\e[22m\] \[\e[0m\] '
+              PS1='\[\e[1;2m\]\w\[\e[0m\] '
             }
 
             PROMPT_COMMAND="set_prompt"
