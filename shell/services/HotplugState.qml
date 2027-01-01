@@ -82,7 +82,8 @@ Singleton {
 	}
 
 	function ingestUsb(line) {
-		const text = String(line)
+		// SplitParser can attach the blank separator to the next header.
+		const text = String(line).replace(/^\s+/, "")
 		if (text.indexOf("UDEV") === 0 || text.trim() === "") {
 			commitUsb()
 			fields = {}
@@ -93,6 +94,14 @@ Singleton {
 			return
 		// Parser state is internal; avoid cloning it for every property line.
 		fields[text.slice(0, eq)] = text.slice(eq + 1)
+	}
+
+	function ingestUsbBlock(block) {
+		const lines = String(block).split("\n")
+		for (let i = 0; i < lines.length; i++)
+			ingestUsb(lines[i])
+		commitUsb()
+		fields = {}
 	}
 
 	Connections {
@@ -138,9 +147,10 @@ Singleton {
 		command: ["stdbuf", "-oL", "udevadm", "monitor", "--udev", "--subsystem-match=usb", "--property"]
 		running: true
 		stdout: SplitParser {
-			onRead: line => {
+			splitMarker: "\n\n"
+			onRead: block => {
 				root.noteActivity()
-				root.ingestUsb(line)
+				root.ingestUsbBlock(block)
 			}
 		}
 		onStarted: {
