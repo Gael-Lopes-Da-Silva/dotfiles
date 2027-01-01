@@ -294,7 +294,6 @@
           loupe
           snoop
           pinta
-          packet
           papers
           baobab
           bottles
