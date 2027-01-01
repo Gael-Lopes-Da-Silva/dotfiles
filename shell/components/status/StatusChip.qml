@@ -28,6 +28,12 @@ Item {
 		return Config.icon(Config.status.clockIcon)
 	}
 
+	function syncClock() {
+		const current = new Date()
+		if (Qt.formatTime(current, Config.status.timeFormat) !== Qt.formatTime(clock.now, Config.status.timeFormat))
+			clock.now = current
+	}
+
 	QtObject {
 		id: clock
 		property date now: new Date()
@@ -38,7 +44,7 @@ Item {
 		running: true
 		repeat: true
 		triggeredOnStart: true
-		onTriggered: clock.now = new Date()
+		onTriggered: root.syncClock()
 	}
 
 	Row {

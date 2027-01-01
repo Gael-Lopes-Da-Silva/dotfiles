@@ -27,6 +27,12 @@ Column {
 		return cells
 	}
 
+	function syncClock() {
+		const current = new Date()
+		if (current.getFullYear() !== clock.now.getFullYear() || current.getMonth() !== clock.now.getMonth() || current.getDate() !== clock.now.getDate())
+			clock.now = current
+	}
+
 	function ink(alpha) {
 		return Theme.ink(alpha)
 	}
@@ -41,7 +47,7 @@ Column {
 		running: true
 		repeat: true
 		triggeredOnStart: true
-		onTriggered: clock.now = new Date()
+		onTriggered: root.syncClock()
 	}
 
 	Item {

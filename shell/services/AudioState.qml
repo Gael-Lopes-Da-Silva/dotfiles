@@ -170,7 +170,7 @@ Singleton {
 	}
 
 	Timer {
-		interval: Config.audio.listIdle
+		interval: Config.audio.listIdlePoll || Config.audio.listIdle * 3
 		repeat: true
 		running: root.settled && RadioState.menuPage !== "audio" && RadioState.menuPage !== "microphone"
 		onTriggered: root.collect()

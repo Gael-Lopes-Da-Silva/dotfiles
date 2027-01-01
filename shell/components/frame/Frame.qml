@@ -23,8 +23,15 @@ Item {
 	property real panel5Radius: 0
 	property real panel6Radius: 0
 
+	function panelVisible(panel) {
+		return panel.z >= 1 && panel.w >= 1
+	}
+
+	readonly property bool hasPanels: panelVisible(panel0) || panelVisible(panel1) || panelVisible(panel2) || panelVisible(panel3) || panelVisible(panel4) || panelVisible(panel5) || panelVisible(panel6)
+
 	ShaderEffect {
 		anchors.fill: parent
+		visible: root.thickness >= 0.5 || root.hasPanels
 		blending: true
 		fragmentShader: Qt.resolvedUrl("../../assets/frame.frag.qsb")
 

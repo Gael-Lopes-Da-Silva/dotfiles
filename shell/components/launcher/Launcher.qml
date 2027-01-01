@@ -24,6 +24,8 @@ Item {
 	// Room left for the results list once the search field and paddings are paid.
 	readonly property real listMax: Math.max(rowHeight, room - Theme.padding * 2 - rowHeight - 12 - 6)
 	property var iconFiles: ({})
+	property var pendingIconFiles: ({})
+	property bool iconFlushScheduled: false
 	readonly property var iconSizes: Config.launcher.iconSizes
 	readonly property var results: {
 		const model = DesktopEntries.applications
@@ -54,13 +56,32 @@ Item {
 	}
 
 	// Icons are resolved lazily, one visible row at a time, then cached.
+	// Coalesce cache updates so creating several rows does not reevaluate every
+	// other row's icon binding for each individual icon.
+	function hasCachedIcon(cache, key) {
+		return Object.prototype.hasOwnProperty.call(cache, key)
+	}
+
 	function resolveIcon(name) {
 		const key = name || "application-x-executable"
-		if (iconFiles[key] || !files)
+		if (!files || hasCachedIcon(iconFiles, key) || hasCachedIcon(pendingIconFiles, key))
 			return
-		const next = Object.assign({}, iconFiles)
-		next[key] = locateIcon(key)
-		iconFiles = next
+		const source = locateIcon(key)
+		if (!source)
+			return
+		pendingIconFiles[key] = source
+		if (!iconFlushScheduled) {
+			iconFlushScheduled = true
+			Qt.callLater(() => root.flushIcons())
+		}
+	}
+
+	function flushIcons() {
+		const pending = pendingIconFiles
+		pendingIconFiles = ({})
+		iconFlushScheduled = false
+		if (Object.keys(pending).length > 0)
+			iconFiles = Object.assign({}, iconFiles, pending)
 	}
 
 	function iconSource(name) {

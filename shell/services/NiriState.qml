@@ -15,6 +15,8 @@ Singleton {
 	property var casts: ({})
 	property var lastFocused: ({})
 	property int revision: 0
+	property var windowList: []
+	property var castList: []
 
 	property bool launcherOpen: false
 	property string launcherOutput: ""
@@ -61,7 +63,7 @@ Singleton {
 
 		let focused = null
 		let anyCovered = false
-		const values = Object.values(windows)
+		const values = windowList
 		for (let i = 0; i < values.length; i++) {
 			const win = values[i]
 			if (win.workspace_id !== active.id)
@@ -88,8 +90,17 @@ Singleton {
 		lastFocused = next
 	}
 
-	function bump() {
+	function bump(windowsChanged, castsChanged) {
+		if (windowsChanged)
+			windowList = Object.values(windows)
+		if (castsChanged)
+			castList = Object.values(casts)
 		revision++
+	}
+
+	Component.onCompleted: {
+		windowList = Object.values(windows)
+		castList = Object.values(casts)
 	}
 
 	function toggleLauncher() {
@@ -151,7 +162,7 @@ Singleton {
 		const _ = revision
 		let recording = false
 		let casting = false
-		const values = Object.values(casts)
+		const values = castList
 		for (let i = 0; i < values.length; i++) {
 			const cast = values[i]
 			if (!castAffects(cast, outputName))
@@ -188,6 +199,9 @@ Singleton {
 			return
 		}
 
+		let windowsChanged = false
+		let castsChanged = false
+
 		if (event.WorkspacesChanged) {
 			workspaces = event.WorkspacesChanged.workspaces
 		} else if (event.WorkspaceActivated) {
@@ -211,11 +225,16 @@ Singleton {
 		} else if (event.WindowsChanged) {
 			const next = {}
 			const list = event.WindowsChanged.windows
+			let focused = null
 			for (let i = 0; i < list.length; i++) {
 				next[list[i].id] = list[i]
-				rememberFocus(list[i])
+				if (list[i].is_focused)
+					focused = list[i]
 			}
 			windows = next
+			windowsChanged = true
+			if (focused)
+				rememberFocus(focused)
 		} else if (event.WindowOpenedOrChanged) {
 			const win = event.WindowOpenedOrChanged.window
 			const next = Object.assign({}, windows)
@@ -229,23 +248,26 @@ Singleton {
 			}
 			next[win.id] = win
 			windows = next
+			windowsChanged = true
 			rememberFocus(win)
 		} else if (event.WindowClosed) {
 			const next = Object.assign({}, windows)
 			delete next[event.WindowClosed.id]
 			windows = next
+			windowsChanged = true
 		} else if (event.WindowFocusChanged) {
 			const id = event.WindowFocusChanged.id
-			const next = {}
-			const keys = Object.keys(windows)
+			const next = Object.assign({}, windows)
+			const keys = Object.keys(next)
 			for (let i = 0; i < keys.length; i++) {
 				const key = keys[i]
-				const win = windows[key]
-				next[key] = Object.assign({}, win, {
-					is_focused: id !== null && id !== undefined && Number(key) === id
-				})
+				const win = next[key]
+				const focused = id !== null && id !== undefined && Number(key) === id
+				if (win.is_focused !== focused)
+					next[key] = Object.assign({}, win, { is_focused: focused })
 			}
 			windows = next
+			windowsChanged = true
 			if (id !== null && id !== undefined && next[id])
 				rememberFocus(next[id])
 		} else if (event.CastsChanged) {
@@ -254,15 +276,18 @@ Singleton {
 			for (let i = 0; i < list.length; i++)
 				next[list[i].stream_id] = list[i]
 			casts = next
+			castsChanged = true
 		} else if (event.CastStartedOrChanged) {
 			const cast = event.CastStartedOrChanged.cast
 			const next = Object.assign({}, casts)
 			next[cast.stream_id] = cast
 			casts = next
+			castsChanged = true
 		} else if (event.CastStopped) {
 			const next = Object.assign({}, casts)
 			delete next[event.CastStopped.stream_id]
 			casts = next
+			castsChanged = true
 		} else if (event.WindowLayoutsChanged) {
 			const next = Object.assign({}, windows)
 			const changes = event.WindowLayoutsChanged.changes
@@ -273,11 +298,12 @@ Singleton {
 					next[id] = Object.assign({}, next[id], { layout: layout })
 			}
 			windows = next
+			windowsChanged = true
 		} else {
 			return
 		}
 
-		bump()
+		bump(windowsChanged, castsChanged)
 	}
 
 	Process {

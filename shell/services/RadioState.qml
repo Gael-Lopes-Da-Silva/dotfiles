@@ -13,6 +13,7 @@ Singleton {
 	id: root
 
 	property int revision: 0
+	property int listRevision: 0
 	property bool wifiWarm: false
 	property bool btWarm: false
 	property string menuOutput: ""
@@ -65,7 +66,7 @@ Singleton {
 	}
 
 	readonly property var wifiList: {
-		const _ = revision
+		const _ = listRevision
 		const dev = wifi
 		if (!dev || !dev.networks || !dev.networks.values)
 			return []
@@ -105,7 +106,7 @@ Singleton {
 	}
 
 	readonly property var btList: {
-		const _ = revision
+		const _ = listRevision
 		const list = btDevices().slice()
 		list.sort((a, b) => {
 			if (a.connected !== b.connected)
@@ -266,6 +267,8 @@ Singleton {
 		pending = null
 		password = ""
 		revision++
+		if (page === "wifi" || page === "bluetooth")
+			listRevision++
 	}
 
 	function closeMenu() {
@@ -374,7 +377,10 @@ Singleton {
 	Timer {
 		id: touchTimer
 		interval: 32
-		onTriggered: root.revision++
+		onTriggered: {
+			root.revision++
+			root.listRevision++
+		}
 	}
 
 	Timer {
@@ -382,7 +388,10 @@ Singleton {
 		repeat: true
 		running: !root.wifiWarm || !root.btWarm
 		triggeredOnStart: true
-		onTriggered: root.revision++
+		onTriggered: {
+			root.revision++
+			root.listRevision++
+		}
 	}
 
 	Timer {
@@ -393,6 +402,7 @@ Singleton {
 			root.btWarm = true
 			root.applyScan()
 			root.revision++
+			root.listRevision++
 		}
 	}
 
@@ -408,7 +418,11 @@ Singleton {
 		repeat: true
 		running: root.menuPage !== ""
 		triggeredOnStart: true
-		onTriggered: root.revision++
+		onTriggered: {
+			root.revision++
+			if (root.menuPage === "wifi" || root.menuPage === "bluetooth")
+				root.listRevision++
+		}
 	}
 
 	Connections {
@@ -542,11 +556,12 @@ Singleton {
 		running: root.connectedBt !== null
 		triggeredOnStart: true
 		onTriggered: {
+			if (rssi.running)
+				return
 			const dev = root.connectedBt
 			if (!dev || !dev.dbusPath)
 				return
 			rssi.exec(["busctl", "get-property", "org.bluez", dev.dbusPath, "org.bluez.Device1", "RSSI"])
-			root.checkBtBattery()
 		}
 	}
 

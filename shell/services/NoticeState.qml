@@ -18,6 +18,21 @@ Singleton {
 	property int localSeq: 0
 	property string lastNotice: ""
 	property real lastNoticeAt: 0
+	property int modelRevision: 0
+	property var closeTimers: ({})
+	readonly property bool hasExpiring: {
+		const _ = modelRevision
+		const __ = trackedCount
+		for (let i = 0; i < model.count; i++) {
+			const row = model.get(i)
+			if (row.closing === 1 || !(row.duration > 0))
+				continue
+			if (quiet && !criticalRow(row))
+				continue
+			return true
+		}
+		return false
+	}
 	readonly property alias entries: model
 	readonly property alias history: historyModel
 	readonly property int count: model.count
@@ -27,7 +42,7 @@ Singleton {
 		return tracked && tracked.values ? tracked.values.length : 0
 	}
 	readonly property bool castActive: {
-		const values = Object.values(NiriState.casts)
+		const values = NiriState.castList
 		for (let i = 0; i < values.length; i++) {
 			if (NiriState.castIsLive(values[i]))
 				return true
@@ -143,7 +158,7 @@ Singleton {
 		add(notification.appName)
 		if (keys.length === 0)
 			return
-		const wins = Object.values(NiriState.windows)
+		const wins = NiriState.windowList
 		let best = null
 		let bestAt = -1
 		for (let i = 0; i < wins.length; i++) {
@@ -186,6 +201,15 @@ Singleton {
 		notification.dismiss()
 	}
 
+	function cancelClose(id) {
+		const timer = closeTimers[id]
+		if (!timer)
+			return
+		timer.stop()
+		timer.destroy()
+		delete closeTimers[id]
+	}
+
 	function publish(summary, body, duration, urgent, kind) {
 		const key = summary + "\n" + body
 		const now = Date.now()
@@ -198,11 +222,16 @@ Singleton {
 		for (let i = 0; i < model.count; i++) {
 			const row = model.get(i)
 			if (row.local === 1 && row.summary === summary) {
+				if (row.closing === 1) {
+					cancelClose(row.nid)
+					model.setProperty(i, "closing", 0)
+				}
 				model.setProperty(i, "body", body)
 				model.setProperty(i, "duration", duration)
 				model.setProperty(i, "remaining", duration)
 				model.setProperty(i, "urgent", alarm)
 				model.setProperty(i, "kind", tone)
+				modelRevision++
 				remember({
 					nid: row.nid,
 					app: Config.notices.name,
@@ -229,6 +258,7 @@ Singleton {
 			closing: 0,
 			kind: tone
 		})
+		modelRevision++
 		remember({
 			nid: localSeq,
 			app: Config.notices.name,
@@ -256,9 +286,15 @@ Singleton {
 		notification.tracked = true
 		const duration = durationOf(notification)
 		for (let i = 0; i < model.count; i++) {
-			if (model.get(i).nid === notification.id) {
+			const row = model.get(i)
+			if (row.nid === notification.id) {
+				if (row.closing === 1) {
+					cancelClose(row.nid)
+					model.setProperty(i, "closing", 0)
+				}
 				model.setProperty(i, "duration", duration)
 				model.setProperty(i, "remaining", duration)
+				modelRevision++
 				return
 			}
 		}
@@ -273,6 +309,7 @@ Singleton {
 			closing: 0,
 			kind: ""
 		})
+		modelRevision++
 		remember({
 			nid: notification.id,
 			app: notification.appName || "",
@@ -285,14 +322,20 @@ Singleton {
 			kind: ""
 		})
 		notification.closed.connect(() => root.removeId(notification.id))
+		notification.urgencyChanged.connect(() => root.modelRevision++)
 	}
 
 	function removeId(id) {
 		for (let i = 0; i < model.count; i++) {
-			if (model.get(i).nid === id) {
-				if (model.get(i).closing === 1)
+			const row = model.get(i)
+			if (row.nid === id) {
+				if (row.closing === 1)
 					return
 				model.setProperty(i, "closing", 1)
+				modelRevision++
+				const timer = closeTimerComponent.createObject(root, { noticeId: id })
+				closeTimers[id] = timer
+				timer.start()
 				return
 			}
 		}
@@ -300,8 +343,12 @@ Singleton {
 
 	function finishRemove(id) {
 		for (let i = 0; i < model.count; i++) {
-			if (model.get(i).nid === id) {
+			const row = model.get(i)
+			if (row.nid === id) {
+				if (row.closing !== 1)
+					return
 				model.remove(i)
+				modelRevision++
 				return
 			}
 		}
@@ -399,6 +446,20 @@ Singleton {
 		id: historyModel
 	}
 
+	Component {
+		id: closeTimerComponent
+		Timer {
+			property var noticeId: null
+			interval: Theme.motion
+			onTriggered: {
+				const id = noticeId
+				delete root.closeTimers[id]
+				root.finishRemove(id)
+				destroy()
+			}
+		}
+	}
+
 	NotificationServer {
 		id: server
 		bodySupported: true
@@ -415,7 +476,7 @@ Singleton {
 	Timer {
 		interval: Config.notices.tick
 		repeat: true
-		running: root.count > 0
+		running: root.hasExpiring && !root.paused && !root.replying
 		onTriggered: root.tick()
 	}
 

@@ -107,12 +107,22 @@ Item {
 			property var radioModel: []
 			readonly property var radioSource: RadioState.btList
 
+			function sameRows(current, next) {
+				if (current.length !== next.length)
+					return false
+				for (let i = 0; i < current.length; i++) {
+					if (current[i] !== next[i])
+						return false
+				}
+				return true
+			}
+
 			onLiveChanged: {
-				if (live)
+				if (live && !sameRows(radioModel, radioSource))
 					radioModel = radioSource
 			}
 			onRadioSourceChanged: {
-				if (live)
+				if (live && !sameRows(radioModel, radioSource))
 					radioModel = radioSource
 			}
 			readonly property real rowBlock: Theme.rowInnerHeight

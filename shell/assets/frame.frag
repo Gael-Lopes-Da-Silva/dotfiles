@@ -96,6 +96,12 @@ void main() {
 	float d = shapeDistance(p);
 	float fill = smoothstep(1.25, -0.75, d);
 
+	// Keep a wide margin around the shadow before skipping transparent pixels.
+	if (d > 32.0) {
+		fragColor = vec4(0.0);
+		return;
+	}
+
 	float stroke = 0.0;
 	if (borderWidth >= 0.05 && d < 1.5 && d > -(borderWidth + 2.0)) {
 		vec2 halfSize = vec2(fieldWidth, fieldHeight) * 0.5;
@@ -114,10 +120,12 @@ void main() {
 	vec3 rgb = mix(surface.rgb, borderRgb, amount);
 	vec4 frame = vec4(rgb, surface.a) * cover;
 
-	float shadowDistance = unitDistance(p - shadowOffset) - shadowSpread;
-	float shade = 0.5 * (1.0 - erfApprox(shadowDistance / (shadowSigma * 1.41421356)));
-
-	vec4 drop = shadowColor * shade * (1.0 - fill);
+	vec4 drop = vec4(0.0);
+	if (fill < 1.0) {
+		float shadowDistance = unitDistance(p - shadowOffset) - shadowSpread;
+		float shade = 0.5 * (1.0 - erfApprox(shadowDistance / (shadowSigma * 1.41421356)));
+		drop = shadowColor * shade * (1.0 - fill);
+	}
 	fragColor = (frame + drop * (1.0 - frame.a)) * qt_Opacity;
 	fragColor.r += qt_Matrix[3][3] * 0.0;
 }

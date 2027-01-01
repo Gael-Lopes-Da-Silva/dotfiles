@@ -11,6 +11,7 @@ Singleton {
 	id: root
 
 	property var data: ({})
+	property string lastRaw: ""
 
 	readonly property var theme: data.theme || ({})
 	readonly property var frame: data.frame || ({})
@@ -97,11 +98,20 @@ Singleton {
 			console.warn("config.json:", e)
 			return
 		}
+		if (raw === lastRaw)
+			return
+		lastRaw = raw
 		for (let i = 0; i < sections.length; i++) {
 			if (!parsed[sections[i]])
 				console.warn("config.json is missing the \"" + sections[i] + "\" section")
 		}
 		data = parsed
+	}
+
+	Timer {
+		id: reloadTimer
+		interval: 100
+		onTriggered: view.reload()
 	}
 
 	FileView {
@@ -112,8 +122,11 @@ Singleton {
 		blockLoading: true
 		printErrors: true
 		onLoaded: root.read()
-		onFileChanged: reload()
+		onFileChanged: reloadTimer.restart()
 	}
 
-	Component.onCompleted: read()
+	Component.onCompleted: {
+		if (!view.loaded)
+			read()
+	}
 }

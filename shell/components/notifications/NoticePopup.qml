@@ -162,18 +162,16 @@ Item {
 						NumberAnimation { duration: Theme.motion }
 					}
 
-					Timer {
-						id: leaveTimer
-						interval: Theme.motion
-						onTriggered: NoticeState.finishRemove(card.nid)
-					}
-
 					Component.onCompleted: Qt.callLater(() => { arrived = true })
 					onLeavingChanged: {
-						if (!leaving)
+						if (!leaving) {
+							faceReady = false
+							faceSummary = ""
+							faceBody = ""
+							faceApp = ""
 							return
+						}
 						captureFace()
-						leaveTimer.start()
 					}
 
 					MouseArea {

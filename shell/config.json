@@ -159,7 +159,8 @@
     "errorLines": 16,
     // Default toast time. A notification can override this.
     "hold": 5000,
-    "tick": 50,
+    // Expiration and progress refresh interval.
+    "tick": 100,
     // Shell reload succeeded, and shell reload failed.
     "reloadHold": 2500,
     "reloadFailHold": 8000,
@@ -263,6 +264,8 @@
     "poll": 500,
     "listOpen": 1000,
     "listIdle": 3000,
+    // Fallback scan interval while no audio page is open.
+    "listIdlePoll": 10000,
     "volumeEpsilon": 0.005,
     // Levels at or below this count as muted, including the volume OSD icon.
     "muteFloor": 0.001,

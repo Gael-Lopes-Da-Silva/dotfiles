@@ -397,7 +397,7 @@ PanelWindow {
 
 		Loader {
 			id: notices
-			active: root.focusedHere
+			active: root.focusedHere && NoticeState.count > 0
 			asynchronous: false
 			onActiveChanged: {
 				if (active)

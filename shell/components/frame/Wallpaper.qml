@@ -25,9 +25,7 @@ PanelWindow {
 		source: Qt.resolvedUrl("../../assets/wallpaper.png")
 		fillMode: Image.PreserveAspectCrop
 		asynchronous: true
-		cache: false
+		cache: true
 		smooth: true
-		sourceSize.width: Math.round(width * root.devicePixelRatio)
-		sourceSize.height: Math.round(height * root.devicePixelRatio)
 	}
 }

@@ -13,9 +13,10 @@ Singleton {
 	property bool primed: false
 	property var seen: ({})
 	property var fields: ({})
+	readonly property var internalScreenRegex: new RegExp(Config.hotplug.internalScreens || "")
 
 	function external(name) {
-		return !new RegExp(Config.hotplug.internalScreens).test(String(name || ""))
+		return !internalScreenRegex.test(String(name || ""))
 	}
 
 	function screenLabel(screen) {
@@ -88,9 +89,8 @@ Singleton {
 		const eq = text.indexOf("=")
 		if (eq <= 0)
 			return
-		const next = Object.assign({}, fields)
-		next[text.slice(0, eq)] = text.slice(eq + 1)
-		fields = next
+		// Parser state is internal; avoid cloning it for every property line.
+		fields[text.slice(0, eq)] = text.slice(eq + 1)
 	}
 
 	Connections {

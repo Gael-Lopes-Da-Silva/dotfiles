@@ -51,6 +51,9 @@ Singleton {
 		running: root.watching
 		repeat: true
 		triggeredOnStart: true
-		onTriggered: scan.exec(["brightnessctl", "--class=backlight", "-m"])
+		onTriggered: {
+			if (!scan.running)
+				scan.exec(["brightnessctl", "--class=backlight", "-m"])
+		}
 	}
 }
