@@ -188,6 +188,14 @@
     };
 
     systemPackages = with pkgs; [
+      gtk3
+      gtk4
+      glib
+      adwaita-qt
+      adwaita-qt6
+      adwaita-icon-theme
+      xdg-user-dirs
+      xdg-user-dirs-gtk
       man-pages
       man-pages-posix
       qadwaitadecorations
@@ -264,22 +272,12 @@
           bash-completion
           bash-language-server
 
-          gtk3
-          gtk4
-          glib
           playerctl
           libsecret
           libnotify
           pulseaudio
           wl-clipboard
           brightnessctl
-
-          adwaita-qt
-          adwaita-qt6
-          adwaita-icon-theme
-
-          xdg-user-dirs
-          xdg-user-dirs-gtk
 
           vial
           blender
