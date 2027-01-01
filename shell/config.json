@@ -308,7 +308,8 @@
 
   // External screens and USB devices.
   "hotplug": {
-    "usbPoll": 500,
+    // Restart the udev monitor this long after it exits.
+    "usbRetry": 1000,
     // Wait this long before the first screen snapshot, so the initial outputs are not announced.
     "screenPrime": 800,
     // Output names matching this are the built-in panel, not a plugged-in screen.
