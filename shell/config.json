@@ -209,10 +209,13 @@
   // Application search.
   "launcher": {
     "width": 440,
+    // Fixed height of the launcher panel, in pixels.
+    "height": 500,
     "rowHeight": 48,
     "iconSize": 26,
     "textSize": 18,
-    "limit": 8,
+    // Rows scrolled per mouse wheel notch.
+    "scrollRows": 3,
     "searchRadius": 14,
     "searchIconSize": 18,
     "searchIcon": "F0349",

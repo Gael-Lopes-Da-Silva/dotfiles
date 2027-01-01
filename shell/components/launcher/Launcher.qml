@@ -11,11 +11,18 @@ Item {
 	property bool open: false
 	property string query: ""
 	property int selected: 0
+	// Last cursor position (in root coordinates) that drove the selection, so
+	// hover only follows real mouse movement, not content scrolling underneath.
+	property point lastHover: Qt.point(-1, -1)
+	// Height budget handed down by the overlay, screen height included.
+	property real room: 0
 
 	readonly property int rowHeight: Config.launcher.rowHeight
 	readonly property int iconSize: Config.launcher.iconSize
 	readonly property int textSize: Config.launcher.textSize
 	readonly property int fieldWidth: Config.launcher.width
+	// Room left for the results list once the search field and paddings are paid.
+	readonly property real listMax: Math.max(rowHeight, room - Theme.padding * 2 - rowHeight - 12 - 6)
 	property var iconFiles: ({})
 	readonly property var iconSizes: Config.launcher.iconSizes
 	readonly property var results: {
@@ -31,7 +38,7 @@ Item {
 				matched.push(app)
 		}
 		matched.sort((a, b) => String(a.name).localeCompare(String(b.name)))
-		return matched.slice(0, Config.launcher.limit)
+		return matched
 	}
 
 	implicitWidth: column.implicitWidth + Theme.padding * 2
@@ -40,30 +47,25 @@ Item {
 	onResultsChanged: {
 		if (selected >= results.length)
 			selected = 0
-		resolveIcons()
+		Qt.callLater(() => {
+			if (list)
+				list.positionViewAtIndex(selected, ListView.Contain)
+		})
 	}
 
-	function resolveIcons() {
-		if (!files)
+	// Icons are resolved lazily, one visible row at a time, then cached.
+	function resolveIcon(name) {
+		const key = name || "application-x-executable"
+		if (iconFiles[key] || !files)
 			return
 		const next = Object.assign({}, iconFiles)
-		let changed = false
-		for (let i = 0; i < results.length; i++) {
-			const name = results[i].icon || "application-x-executable"
-			if (next[name])
-				continue
-			next[name] = locateIcon(name)
-			changed = true
-		}
-		if (changed)
-			iconFiles = next
+		next[key] = locateIcon(key)
+		iconFiles = next
 	}
 
 	function iconSource(name) {
-		const url = iconFiles[name || ""] || ""
-		if (url)
-			return url
-		return Quickshell.iconPath(name || "", "application-x-executable")
+		const key = name || "application-x-executable"
+		return iconFiles[key] || Quickshell.iconPath(key, "application-x-executable")
 	}
 
 	function locateIcon(name) {
@@ -151,7 +153,6 @@ Item {
 	}
 
 	Component.onCompleted: {
-		resolveIcons()
 		if (open)
 			Qt.callLater(() => search.forceActiveFocus())
 	}
@@ -178,6 +179,20 @@ Item {
 			return
 		const last = results.length - 1
 		selected = Math.max(0, Math.min(last, selected + step))
+		if (list)
+			list.positionViewAtIndex(selected, ListView.Contain)
+	}
+
+	// Deterministic wheel scrolling: touchpads report pixelDelta (followed 1:1),
+	// mice report angleDelta (120 per notch, scaled to whole rows). Deltas are
+	// already in the system's scroll direction: positive means up.
+	function scrollBy(wheel) {
+		if (!list || list.contentHeight <= list.height)
+			return
+		const pixels = wheel.pixelDelta.y !== 0
+			? wheel.pixelDelta.y
+			: wheel.angleDelta.y / 120 * rowHeight * Config.launcher.scrollRows
+		list.contentY = Math.max(0, Math.min(list.contentHeight - list.height, list.contentY - pixels))
 	}
 
 	Column {
@@ -188,10 +203,21 @@ Item {
 		anchors.bottomMargin: Theme.padding
 		spacing: 2
 
-		Repeater {
+		ListView {
+			id: list
+			width: root.fieldWidth
+			implicitHeight: Math.min(contentHeight, root.listMax)
+			height: implicitHeight
+			clip: true
+			cacheBuffer: root.rowHeight * 6
 			model: root.results
+			spacing: 2
+			boundsBehavior: Flickable.StopAtBounds
+			// Wheel and drag scrolling are driven by the rows themselves, so the
+			// native inertial flick never interferes.
+			interactive: false
 
-			Rectangle {
+			delegate: Rectangle {
 				id: appRow
 				required property var modelData
 				required property int index
@@ -252,12 +278,33 @@ Item {
 				}
 
 				MouseArea {
-					anchors.fill: parent
+					id: rowHover
+					// Reaches into the gap below so wheel notches are never swallowed
+					// by the spacing between rows.
+					anchors.top: parent.top
+					anchors.left: parent.left
+					anchors.right: parent.right
+					height: parent.height + list.spacing
 					hoverEnabled: true
 					cursorShape: Qt.PointingHandCursor
-					onEntered: root.selected = index
+					onPositionChanged: mouse => {
+						// Follow real cursor movement only: a list scrolling under a
+						// stationary cursor must not steal the keyboard selection.
+						const p = root.mapFromItem(rowHover, mouse.x, mouse.y)
+						if (p.x === root.lastHover.x && p.y === root.lastHover.y)
+							return
+						root.lastHover = p
+						root.selected = index
+					}
 					onClicked: root.activate(index)
+					onWheel: wheel => {
+						root.scrollBy(wheel)
+						wheel.accepted = true
+					}
 				}
+
+				Component.onCompleted: root.resolveIcon(modelData.icon)
+				onModelDataChanged: root.resolveIcon(modelData.icon)
 			}
 		}
 
@@ -340,5 +387,22 @@ Item {
 				font: search.font
 			}
 		}
+	}
+
+	// Position indicator on the results list, same style as the notice center.
+	// Anchored to the column (a sibling): QML anchors only accept the parent or
+	// siblings, and the list is the column's first child, so their edges match.
+	// The negative right margin pushes it into the panel's right padding strip,
+	// centered there, clear of the rows.
+	Rectangle {
+		visible: list.contentHeight > list.height + 1
+		width: Theme.scrollSize
+		radius: Theme.scrollSize / 2
+		color: Theme.ink(Theme.scroll)
+		height: Math.max(24, list.height * list.height / Math.max(list.contentHeight, 1))
+		anchors.right: column.right
+		anchors.rightMargin: -(Theme.padding + Theme.scrollSize) / 2
+		anchors.top: column.top
+		anchors.topMargin: list.contentY / Math.max(1, list.contentHeight - list.height) * Math.max(0, list.height - height)
 	}
 }

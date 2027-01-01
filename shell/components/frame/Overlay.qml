@@ -512,6 +512,7 @@ PanelWindow {
 			sourceComponent: Component {
 				Launcher {
 					open: root.launcherHere
+					room: Math.min(Config.launcher.height, root.height - root.frameThickness - Theme.padding * 2)
 				}
 			}
 		}
