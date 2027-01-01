@@ -47,6 +47,11 @@
     ];
   };
 
+  services.xserver.videoDriver = [
+  	"nvidia"
+   	"modeset"
+  ];
+
   hardware = {
     enableRedistributableFirmware = true;
     cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
