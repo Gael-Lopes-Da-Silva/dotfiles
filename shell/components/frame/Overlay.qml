@@ -61,7 +61,7 @@ PanelWindow {
 			return false
 		if (!chrome && NiriState.osdKind !== "usb")
 			return false
-		if (NiriState.osdKind === "usb" || NiriState.osdKind === "screen")
+		if (NiriState.osdKind === "screen")
 			return true
 		return focusedHere
 	}
