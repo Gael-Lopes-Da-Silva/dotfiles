@@ -298,14 +298,12 @@
           papers
           baobab
           bottles
-          sysprof
           cartero
           decibels
           snapshot
           nautilus
           showtime
           resources
-          crosspipe
           typesetter
           impression
           file-roller
