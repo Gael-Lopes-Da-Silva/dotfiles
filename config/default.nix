@@ -869,6 +869,20 @@
               spawn = [ "nautilus" ];
             };
 
+            "Mod" = {
+              release = {
+                spawn = [
+                  "qs"
+                  "-c"
+                  "shell"
+                  "ipc"
+                  "call"
+                  "launcher"
+                  "toggle"
+                ];
+              };
+            };
+
             "Mod+P" = {
               _props.repeat = false;
               spawn = [
@@ -881,6 +895,7 @@
                 "toggle"
               ];
             };
+
             "Mod+B" = {
               _props.repeat = false;
               spawn = [
