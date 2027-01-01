@@ -883,19 +883,6 @@
               };
             };
 
-            "Mod+P" = {
-              _props.repeat = false;
-              spawn = [
-                "qs"
-                "-c"
-                "shell"
-                "ipc"
-                "call"
-                "launcher"
-                "toggle"
-              ];
-            };
-
             "Mod+B" = {
               _props.repeat = false;
               spawn = [
