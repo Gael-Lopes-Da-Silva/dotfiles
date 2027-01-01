@@ -13,6 +13,8 @@ Singleton {
 	property bool primed: false
 	property var seen: ({})
 	property var fields: ({})
+	property int retryDelay: 1000
+	property double startedAt: 0
 	readonly property var internalScreenRegex: new RegExp(Config.hotplug.internalScreens || "")
 
 	function external(name) {
@@ -109,19 +111,56 @@ Singleton {
 		}
 	}
 
+	function retryBase() {
+		return Math.max(1, Number(Config.hotplug.usbRetry) || 1000)
+	}
+
+	function retryLimit() {
+		const base = retryBase()
+		return Math.max(base, Number(Config.hotplug.usbRetryMax) || base * 32)
+	}
+
+	function noteActivity() {
+		if (startedAt > 0 && Date.now() - startedAt >= stableRetry.interval)
+			retryDelay = retryBase()
+	}
+
+	function scheduleRetry() {
+		startedAt = 0
+		stableRetry.stop()
+		retry.interval = retryDelay
+		retry.restart()
+		retryDelay = Math.min(retryLimit(), Math.max(retryBase(), retryDelay * 2))
+	}
+
 	Process {
 		id: udev
 		command: ["stdbuf", "-oL", "udevadm", "monitor", "--udev", "--subsystem-match=usb", "--property"]
 		running: true
 		stdout: SplitParser {
-			onRead: line => root.ingestUsb(line)
+			onRead: line => {
+				root.noteActivity()
+				root.ingestUsb(line)
+			}
 		}
-		onExited: retry.restart()
+		onStarted: {
+			root.startedAt = Date.now()
+			stableRetry.restart()
+		}
+		onExited: root.scheduleRetry()
+	}
+
+	Timer {
+		id: stableRetry
+		interval: Math.max(1, Number(Config.hotplug.usbRetryStable) || 5000)
+		onTriggered: root.retryDelay = root.retryBase()
 	}
 
 	Timer {
 		id: retry
-		interval: Config.hotplug.usbRetry
+		interval: root.retryDelay
 		onTriggered: udev.running = true
 	}
+
+	Component.onCompleted: root.retryDelay = root.retryBase()
 }

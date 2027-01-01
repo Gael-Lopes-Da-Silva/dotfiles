@@ -17,6 +17,12 @@ Singleton {
 	property int revision: 0
 	property var windowList: []
 	property var castList: []
+	property var windowsByWorkspace: ({})
+	property var workspaceById: ({})
+	property var activeWorkspaces: ({})
+	property var outputStates: ({})
+	property int retryDelay: 1000
+	property double startedAt: 0
 
 	property bool launcherOpen: false
 	property string launcherOutput: ""
@@ -46,28 +52,18 @@ Singleton {
 		return Math.abs(tile[0] - screenWidth) <= Config.niri.fullscreenSlack && Math.abs(tile[1] - screenHeight) <= Config.niri.fullscreenSlack
 	}
 
-	function isFullscreen(name, screenWidth, screenHeight) {
+	function computeFullscreen(name, screenWidth, screenHeight) {
 		if (screenWidth < Config.niri.fullscreenMin || screenHeight < Config.niri.fullscreenMin)
 			return false
-
-		let active = null
-		for (let i = 0; i < workspaces.length; i++) {
-			const ws = workspaces[i]
-			if (ws.output === name && ws.is_active) {
-				active = ws
-				break
-			}
-		}
+		const active = activeWorkspaces[name]
 		if (!active)
 			return false
 
 		let focused = null
 		let anyCovered = false
-		const values = windowList
+		const values = windowsByWorkspace[active.id] || []
 		for (let i = 0; i < values.length; i++) {
 			const win = values[i]
-			if (win.workspace_id !== active.id)
-				continue
 			if (win.is_focused)
 				focused = win
 			if (coversScreen(win, screenWidth, screenHeight))
@@ -82,6 +78,14 @@ Singleton {
 		return anyCovered
 	}
 
+	function isFullscreen(name, screenWidth, screenHeight) {
+		const _ = revision
+		const state = outputStates[name]
+		if (state && state.width === screenWidth && state.height === screenHeight)
+			return state.fullscreen
+		return computeFullscreen(name, screenWidth, screenHeight)
+	}
+
 	function rememberFocus(win) {
 		if (!win || win.is_focused !== true)
 			return
@@ -90,17 +94,86 @@ Singleton {
 		lastFocused = next
 	}
 
+	function outputMetrics(name) {
+		const screens = Quickshell.screens || []
+		for (let i = 0; i < screens.length; i++) {
+			if (screens[i].name === name)
+				return { width: screens[i].width, height: screens[i].height }
+		}
+		return null
+	}
+
+	function rebuildDerived() {
+		windowList = Object.values(windows)
+		castList = Object.values(casts)
+
+		const byWorkspace = {}
+		for (let i = 0; i < windowList.length; i++) {
+			const win = windowList[i]
+			const key = String(win.workspace_id)
+			if (!byWorkspace[key])
+				byWorkspace[key] = []
+			byWorkspace[key].push(win)
+		}
+		const byId = {}
+		const active = {}
+		const names = {}
+		for (let i = 0; i < workspaces.length; i++) {
+			const ws = workspaces[i]
+			byId[ws.id] = ws
+			if (ws.is_active)
+				active[ws.output] = ws
+			if (ws.output)
+				names[ws.output] = true
+		}
+		windowsByWorkspace = byWorkspace
+		workspaceById = byId
+		activeWorkspaces = active
+
+		// Drop focuses for removed workspaces, windows, and moved windows.
+		const focus = Object.assign({}, lastFocused)
+		let focusChanged = false
+		const focusKeys = Object.keys(focus)
+		for (let i = 0; i < focusKeys.length; i++) {
+			const key = focusKeys[i]
+			const win = windows[focus[key]]
+			if (!byId[key] || !win || String(win.workspace_id) !== key) {
+				delete focus[key]
+				focusChanged = true
+			}
+		}
+		if (focusChanged)
+			lastFocused = focus
+
+		const screens = Quickshell.screens
+		for (let i = 0; i < screens.length; i++)
+			names[screens[i].name] = true
+		const nextStates = {}
+		const outputNames = Object.keys(names)
+		for (let i = 0; i < outputNames.length; i++) {
+			const name = outputNames[i]
+			const metrics = outputMetrics(name)
+			const previous = outputStates[name] || {}
+			const width = metrics ? metrics.width : (previous.width || 0)
+			const height = metrics ? metrics.height : (previous.height || 0)
+			nextStates[name] = {
+				width: width,
+				height: height,
+				fullscreen: computeFullscreen(name, width, height),
+				cast: computeCast(name)
+			}
+		}
+		outputStates = nextStates
+	}
+
 	function bump(windowsChanged, castsChanged) {
-		if (windowsChanged)
-			windowList = Object.values(windows)
-		if (castsChanged)
-			castList = Object.values(casts)
+		rebuildDerived()
 		revision++
 	}
 
 	Component.onCompleted: {
-		windowList = Object.values(windows)
-		castList = Object.values(casts)
+		rebuildDerived()
+		retryDelay = retryBase()
 	}
 
 	function toggleLauncher() {
@@ -149,17 +222,15 @@ Singleton {
 			const win = windows[target.Window.id]
 			if (!win)
 				return true
-			for (let w = 0; w < workspaces.length; w++) {
-				if (workspaces[w].id === win.workspace_id)
-					return workspaces[w].output === "" || workspaces[w].output === outputName
-			}
+			const ws = workspaceById[win.workspace_id]
+			if (ws)
+				return ws.output === "" || ws.output === outputName
 			return true
 		}
 		return true
 	}
 
-	function castMode(outputName) {
-		const _ = revision
+	function computeCast(outputName) {
 		let recording = false
 		let casting = false
 		const values = castList
@@ -178,6 +249,12 @@ Singleton {
 		if (casting)
 			return "casting"
 		return ""
+	}
+
+	function castMode(outputName) {
+		const _ = revision
+		const state = outputStates[outputName]
+		return state && state.cast !== undefined ? state.cast : computeCast(outputName)
 	}
 
 	function showOsd(kind, text, on) {
@@ -306,19 +383,54 @@ Singleton {
 		bump(windowsChanged, castsChanged)
 	}
 
+	function retryBase() {
+		return Math.max(1, Number(Config.niri.retry) || 1000)
+	}
+
+	function retryLimit() {
+		const base = retryBase()
+		return Math.max(base, Number(Config.niri.retryMax) || base * 32)
+	}
+
+	function noteActivity() {
+		if (startedAt > 0 && Date.now() - startedAt >= stableRetry.interval)
+			retryDelay = retryBase()
+	}
+
+	function scheduleRetry() {
+		startedAt = 0
+		stableRetry.stop()
+		retry.interval = retryDelay
+		retry.restart()
+		retryDelay = Math.min(retryLimit(), Math.max(retryBase(), retryDelay * 2))
+	}
+
 	Process {
 		id: stream
 		command: Config.niri.eventCommand
 		running: true
 		stdout: SplitParser {
-			onRead: line => root.ingest(String(line))
+			onRead: line => {
+				root.noteActivity()
+				root.ingest(String(line))
+			}
 		}
-		onExited: retry.restart()
+		onStarted: {
+			root.startedAt = Date.now()
+			stableRetry.restart()
+		}
+		onExited: root.scheduleRetry()
+	}
+
+	Timer {
+		id: stableRetry
+		interval: Math.max(1, Number(Config.niri.retryStable) || 5000)
+		onTriggered: root.retryDelay = root.retryBase()
 	}
 
 	Timer {
 		id: retry
-		interval: Config.niri.retry
+		interval: root.retryDelay
 		onTriggered: stream.running = true
 	}
 

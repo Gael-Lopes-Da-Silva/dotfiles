@@ -37,7 +37,7 @@ PanelWindow {
 
 	WlrLayershell.layer: WlrLayer.Overlay
 	WlrLayershell.namespace: "shell"
-	readonly property bool radioKeys: RadioState.menuPage === "wifi" && RadioState.pending !== null
+	readonly property bool radioKeys: radioPage === "wifi" && RadioState.pending !== null
 	readonly property bool noticeKeys: NoticeState.replying && focusedHere
 	WlrLayershell.keyboardFocus: launcherHere || radioKeys || noticeKeys ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
@@ -65,6 +65,7 @@ PanelWindow {
 			return true
 		return focusedHere
 	}
+	readonly property bool brightnessOsd: osdHere && NiriState.osdKind === "brightness"
 
 	readonly property bool fullscreen: {
 		const _ = NiriState.revision
@@ -259,6 +260,16 @@ PanelWindow {
 		}
 	}
 
+	function syncRadioVisibility() {
+		RadioState.setRadioVisible(modelData.name, radioClip.visible)
+	}
+
+	function syncBrightnessOsd() {
+		BrightnessState.setOsdVisible(modelData.name, brightnessOsd && osdClip.visible)
+	}
+
+	onBrightnessOsdChanged: syncBrightnessOsd()
+
 	function syncSession() {
 		if (!hotCorners) {
 			sessionWanted = false
@@ -447,6 +458,7 @@ PanelWindow {
 		// Volume, brightness, power, USB, and screen readout.
 		id: osdClip
 		z: 3
+		onVisibleChanged: root.syncBrightnessOsd()
 		width: osdBody.implicitWidth
 		height: osdBody.implicitHeight * root.osdProgress
 		x: (root.width - width) / 2
@@ -537,6 +549,7 @@ PanelWindow {
 		// Wi-Fi, Bluetooth, audio, and microphone.
 		id: radioClip
 		z: 3
+		onVisibleChanged: root.syncRadioVisibility()
 		width: Math.max(radioChip.implicitWidth, radioMenu.implicitWidth * root.menuProgress) * root.radioProgress
 		height: (radioChip.implicitHeight + radioMenu.implicitHeight * root.menuProgress) * root.radioProgress
 		x: root.frameThickness - root.weld
@@ -676,6 +689,16 @@ PanelWindow {
 			id: sessionHover
 			onHoveredChanged: root.syncSession()
 		}
+	}
+
+	Component.onCompleted: {
+		syncRadioVisibility()
+		syncBrightnessOsd()
+	}
+
+	Component.onDestruction: {
+		RadioState.setRadioVisible(modelData.name, false)
+		BrightnessState.setOsdVisible(modelData.name, false)
 	}
 
 	Timer {

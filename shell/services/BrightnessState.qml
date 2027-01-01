@@ -14,6 +14,31 @@ Singleton {
 	property bool available: false
 	property bool primed: false
 	property bool watching: true
+	property var osdOutputs: ({})
+	property int osdVisibleCount: 0
+	readonly property bool osdVisible: osdVisibleCount > 0
+	readonly property bool fastPoll: osdVisible
+
+	function setOsdVisible(output, visible) {
+		const key = String(output || "")
+		const wasVisible = !!osdOutputs[key]
+		if (wasVisible === visible)
+			return
+		const next = Object.assign({}, osdOutputs)
+		if (visible)
+			next[key] = true
+		else
+			delete next[key]
+		osdOutputs = next
+		osdVisibleCount += visible ? 1 : -1
+		if (visible)
+			scanNow()
+	}
+
+	function scanNow() {
+		if (watching && !scan.running)
+			scan.exec(["brightnessctl", "--class=backlight", "-m"])
+	}
 
 	function apply(line) {
 		const parts = String(line).trim().split(",")
@@ -47,13 +72,18 @@ Singleton {
 	}
 
 	Timer {
-		interval: Config.brightness.poll
+		id: pollTimer
+		interval: root.fastPoll ? Config.brightness.poll : (Config.brightness.pollIdle || Config.brightness.poll * 4)
 		running: root.watching
 		repeat: true
 		triggeredOnStart: true
-		onTriggered: {
-			if (!scan.running)
-				scan.exec(["brightnessctl", "--class=backlight", "-m"])
-		}
+		onTriggered: root.scanNow()
+	}
+
+	onFastPollChanged: {
+		if (fastPoll)
+			scanNow()
+		if (watching)
+			pollTimer.restart()
 	}
 }

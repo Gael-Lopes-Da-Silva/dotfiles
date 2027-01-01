@@ -99,7 +99,7 @@
     // Tallest the status menu can grow, as a fraction of the screen.
     "menuRatio": 0.36,
     "timeFormat": "HH:mm",
-    // Clock redraw interval. Also drives the calendar.
+    // Legacy polling value; the shared clock aligns to the displayed unit.
     "tick": 1000,
     "padX": 8,
     "padY": 2,
@@ -299,6 +299,8 @@
   "niri": {
     "eventCommand": ["niri", "msg", "--json", "event-stream"],
     "retry": 1000,
+    "retryMax": 30000,
+    "retryStable": 5000,
     // A window this close to the screen size counts as fullscreen.
     "fullscreenSlack": 8,
     // Ignore tiny outputs when deciding fullscreen.
@@ -308,6 +310,8 @@
   // Screen backlight.
   "brightness": {
     "poll": 250,
+    // Slower fallback when no brightness OSD is visible.
+    "pollIdle": 1000,
     // Ignore backlight changes smaller than this.
     "epsilon": 0.002
   },
@@ -316,6 +320,8 @@
   "hotplug": {
     // Restart the udev monitor this long after it exits.
     "usbRetry": 1000,
+    "usbRetryMax": 30000,
+    "usbRetryStable": 5000,
     // Wait this long before the first screen snapshot, so the initial outputs are not announced.
     "screenPrime": 800,
     // Output names matching this are the built-in panel, not a plugged-in screen.

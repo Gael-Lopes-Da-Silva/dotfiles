@@ -1,12 +1,13 @@
 // Month calendar shown from the status chip. Options live in config.json "clock".
 import QtQuick
+import qs.services
 import qs.lib
 
 Column {
 	id: root
 	spacing: 2
 
-	property date now: clock.now
+	property date now: ClockState.today
 	readonly property int today: now.getDate()
 	readonly property var cells: monthCells(now)
 	readonly property var weekdays: Config.clock.weekdays
@@ -27,27 +28,8 @@ Column {
 		return cells
 	}
 
-	function syncClock() {
-		const current = new Date()
-		if (current.getFullYear() !== clock.now.getFullYear() || current.getMonth() !== clock.now.getMonth() || current.getDate() !== clock.now.getDate())
-			clock.now = current
-	}
-
 	function ink(alpha) {
 		return Theme.ink(alpha)
-	}
-
-	QtObject {
-		id: clock
-		property date now: new Date()
-	}
-
-	Timer {
-		interval: Config.status.tick
-		running: true
-		repeat: true
-		triggeredOnStart: true
-		onTriggered: root.syncClock()
 	}
 
 	Item {

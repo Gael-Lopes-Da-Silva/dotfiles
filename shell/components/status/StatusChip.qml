@@ -22,29 +22,10 @@ Item {
 	implicitWidth: contentWidth + Theme.padding * 2
 	implicitHeight: contentHeight + Theme.padding * 2
 
-	property string timeText: Qt.formatTime(clock.now, Config.status.timeFormat)
+	property string timeText: ClockState.timeText
 
 	function clockGlyph() {
 		return Config.icon(Config.status.clockIcon)
-	}
-
-	function syncClock() {
-		const current = new Date()
-		if (Qt.formatTime(current, Config.status.timeFormat) !== Qt.formatTime(clock.now, Config.status.timeFormat))
-			clock.now = current
-	}
-
-	QtObject {
-		id: clock
-		property date now: new Date()
-	}
-
-	Timer {
-		interval: Config.status.tick
-		running: true
-		repeat: true
-		triggeredOnStart: true
-		onTriggered: root.syncClock()
 	}
 
 	Row {

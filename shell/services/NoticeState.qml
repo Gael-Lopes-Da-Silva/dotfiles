@@ -19,7 +19,16 @@ Singleton {
 	property string lastNotice: ""
 	property real lastNoticeAt: 0
 	property int modelRevision: 0
+	property int historyRevision: 0
+	property int historyStructureRevision: 0
+	property int arrivalRevision: 0
+	property int faceRevision: 0
+	property int replyRevision: 0
 	property var closeTimers: ({})
+	property var arrivedIds: ({})
+	property var faceCache: ({})
+	property var replyDrafts: ({})
+	signal historyAboutToChange()
 	readonly property bool hasExpiring: {
 		const _ = modelRevision
 		const __ = trackedCount
@@ -37,9 +46,12 @@ Singleton {
 	readonly property alias history: historyModel
 	readonly property int count: model.count
 	readonly property int historyCount: historyModel.count
+	property var trackedById: ({})
+	property var trackedWired: ({})
+	property int trackedRevision: 0
 	readonly property int trackedCount: {
-		const tracked = server.trackedNotifications
-		return tracked && tracked.values ? tracked.values.length : 0
+		const _ = trackedRevision
+		return Object.keys(trackedById).length
 	}
 	readonly property bool castActive: {
 		const values = NiriState.castList
@@ -103,12 +115,23 @@ Singleton {
 		return "qs log -i " + Quickshell.instanceId
 	}
 
+	function defaultHistoryHeight() {
+		return Theme.rowHeight + Theme.inset * 2
+	}
+
+	function defaultEntryHeight() {
+		return Theme.rowHeight + Theme.padding * 2 + Theme.gap
+	}
+
 	function trimHistory() {
 		while (historyModel.count > Config.notices.history)
 			historyModel.remove(historyModel.count - 1)
 	}
 
 	function remember(entry) {
+		historyAboutToChange()
+		historyStructureRevision++
+		historyRevision++
 		for (let i = 0; i < historyModel.count; i++) {
 			const row = historyModel.get(i)
 			if (row.nid === entry.nid) {
@@ -122,21 +145,156 @@ Singleton {
 				return
 			}
 		}
+		if (entry.rowHeight === undefined)
+			entry.rowHeight = defaultHistoryHeight()
 		historyModel.insert(0, entry)
 		trimHistory()
 	}
 
+	function setHistoryHeight(id, height) {
+		if (!(height > 0))
+			return
+		for (let i = 0; i < historyModel.count; i++) {
+			const row = historyModel.get(i)
+			if (row.nid === id && Math.abs((Number(row.rowHeight) || 0) - height) > 0.5) {
+				historyAboutToChange()
+				historyStructureRevision++
+				historyModel.setProperty(i, "rowHeight", height)
+				historyRevision++
+				return
+			}
+		}
+	}
+
+	function setEntryHeight(id, height) {
+		if (!(height > 0))
+			return
+		for (let i = 0; i < model.count; i++) {
+			const row = model.get(i)
+			if (row.nid === id && Math.abs((Number(row.rowHeight) || 0) - height) > 0.5) {
+				model.setProperty(i, "rowHeight", height)
+				modelRevision++
+				return
+			}
+		}
+	}
+
 	function clearHistory() {
+		if (historyModel.count === 0)
+			return
+		historyAboutToChange()
+		historyStructureRevision++
+		historyRevision++
 		historyModel.clear()
 	}
 
 	function clearEntry(id) {
 		for (let i = 0; i < historyModel.count; i++) {
 			if (historyModel.get(i).nid === id) {
+				historyAboutToChange()
+				historyStructureRevision++
+				historyRevision++
 				historyModel.remove(i)
 				return
 			}
 		}
+	}
+
+	function hasArrived(id) {
+		const _ = arrivalRevision
+		return !!arrivedIds[id]
+	}
+
+	function markArrived(id) {
+		if (arrivedIds[id])
+			return
+		const next = Object.assign({}, arrivedIds)
+		next[id] = true
+		arrivedIds = next
+		arrivalRevision++
+	}
+
+	function scheduleArrival(id) {
+		Qt.callLater(() => {
+			for (let i = 0; i < model.count; i++) {
+				if (String(model.get(i).nid) !== String(id))
+					continue
+				markArrived(id)
+				return
+			}
+		})
+	}
+
+	function forgetArrival(id) {
+		if (!arrivedIds[id])
+			return
+		const next = Object.assign({}, arrivedIds)
+		delete next[id]
+		arrivedIds = next
+		arrivalRevision++
+	}
+
+	function faceFor(id) {
+		const _ = faceRevision
+		return faceCache[id] || null
+	}
+
+	function captureFace(id, notification, synthetic, summary, body, app) {
+		if (faceCache[id])
+			return
+		let faceSummary = ""
+		let faceBody = ""
+		let faceApp = ""
+		if (synthetic) {
+			faceSummary = summary
+			faceBody = body
+			faceApp = app
+		} else if (notification) {
+			faceSummary = plain(notification.summary)
+			faceBody = markup(notification.body)
+			faceApp = notification.appName || ""
+		} else {
+			for (let i = 0; i < historyModel.count; i++) {
+				const row = historyModel.get(i)
+				if (String(row.nid) !== String(id))
+					continue
+				faceSummary = row.summary || ""
+				faceBody = markup(row.body || "")
+				faceApp = row.app || ""
+				break
+			}
+		}
+		const next = Object.assign({}, faceCache)
+		next[id] = { summary: faceSummary, body: faceBody, app: faceApp }
+		faceCache = next
+		faceRevision++
+	}
+
+	function clearFace(id) {
+		if (!faceCache[id])
+			return
+		const next = Object.assign({}, faceCache)
+		delete next[id]
+		faceCache = next
+		faceRevision++
+	}
+
+	function draftFor(id) {
+		const _ = replyRevision
+		return replyDrafts[id] || ""
+	}
+
+	function setDraft(id, text) {
+		const value = String(text || "")
+		if ((replyDrafts[id] || "") === value)
+			return
+		const next = Object.assign({}, replyDrafts)
+		if (value)
+			next[id] = value
+		else
+			delete next[id]
+		replyDrafts = next
+		replyRevision++
 	}
 
 	function focusSender(notification) {
@@ -202,6 +360,7 @@ Singleton {
 	}
 
 	function cancelClose(id) {
+		clearFace(id)
 		const timer = closeTimers[id]
 		if (!timer)
 			return
@@ -256,9 +415,11 @@ Singleton {
 			body: body,
 			urgent: alarm,
 			closing: 0,
-			kind: tone
+			kind: tone,
+			rowHeight: defaultEntryHeight()
 		})
 		modelRevision++
+		scheduleArrival(localSeq)
 		remember({
 			nid: localSeq,
 			app: Config.notices.name,
@@ -280,11 +441,64 @@ Singleton {
 		publish(summary, body, Config.notices.hold, urgent, "power")
 	}
 
+	function syncTracked() {
+		const tracked = server.trackedNotifications
+		const list = tracked && tracked.values ? tracked.values : []
+		const next = {}
+		for (let i = 0; i < list.length; i++)
+			next[list[i].id] = list[i]
+		trackedById = next
+		const wired = Object.assign({}, trackedWired)
+		const ids = Object.keys(wired)
+		for (let i = 0; i < ids.length; i++) {
+			if (!next[ids[i]])
+				delete wired[ids[i]]
+		}
+		trackedWired = wired
+		trackedRevision++
+	}
+
+	function wireNotification(notification) {
+		const id = String(notification.id)
+		if (trackedWired[id] === notification)
+			return
+		trackedWired[id] = notification
+		notification.closed.connect(() => root.untrack(notification))
+		notification.urgencyChanged.connect(() => {
+			if (root.trackedById[id] !== notification)
+				return
+			root.trackedRevision++
+			root.modelRevision++
+		})
+	}
+
+	function untrack(notification) {
+		const id = notification.id
+		// A replacement with the same id owns the row now; an old closed
+		// notification must not close that replacement's toast.
+		if (!trackedById[id] || trackedById[id] === notification)
+			removeId(id)
+		syncTracked()
+	}
+
 	function track(notification) {
 		if (!notification)
 			return
 		notification.tracked = true
+		wireNotification(notification)
+		syncTracked()
 		const duration = durationOf(notification)
+		remember({
+			nid: notification.id,
+			app: notification.appName || "",
+			summary: plain(notification.summary || ""),
+			body: notification.body || "",
+			icon: iconSource(notification.appIcon || ""),
+			at: Date.now(),
+			urgent: notification.urgency === NotificationUrgency.Critical ? 1 : 0,
+			local: 0,
+			kind: ""
+		})
 		for (let i = 0; i < model.count; i++) {
 			const row = model.get(i)
 			if (row.nid === notification.id) {
@@ -307,22 +521,11 @@ Singleton {
 			body: "",
 			urgent: 0,
 			closing: 0,
-			kind: ""
+			kind: "",
+			rowHeight: defaultEntryHeight()
 		})
 		modelRevision++
-		remember({
-			nid: notification.id,
-			app: notification.appName || "",
-			summary: plain(notification.summary || ""),
-			body: notification.body || "",
-			icon: iconSource(notification.appIcon || ""),
-			at: Date.now(),
-			urgent: notification.urgency === NotificationUrgency.Critical ? 1 : 0,
-			local: 0,
-			kind: ""
-		})
-		notification.closed.connect(() => root.removeId(notification.id))
-		notification.urgencyChanged.connect(() => root.modelRevision++)
+		scheduleArrival(notification.id)
 	}
 
 	function removeId(id) {
@@ -331,6 +534,8 @@ Singleton {
 			if (row.nid === id) {
 				if (row.closing === 1)
 					return
+				const note = lookup(row.nid)
+				captureFace(row.nid, note, row.local === 1, row.summary, row.body, Config.notices.name)
 				model.setProperty(i, "closing", 1)
 				modelRevision++
 				const timer = closeTimerComponent.createObject(root, { noticeId: id })
@@ -349,19 +554,17 @@ Singleton {
 					return
 				model.remove(i)
 				modelRevision++
-				return
+				break
 			}
 		}
+		clearFace(id)
+		forgetArrival(id)
+		setDraft(id, "")
 	}
 
 	function lookup(id) {
-		const tracked = server.trackedNotifications
-		const list = tracked && tracked.values ? tracked.values : []
-		for (let i = 0; i < list.length; i++) {
-			if (list[i].id === id)
-				return list[i]
-		}
-		return null
+		const _ = trackedRevision
+		return trackedById[id] || null
 	}
 
 	function plain(text) {
@@ -423,7 +626,10 @@ Singleton {
 
 	onCastActiveChanged: syncCastQuiet()
 
-	Component.onCompleted: syncCastQuiet()
+	Component.onCompleted: {
+		syncTracked()
+		syncCastQuiet()
+	}
 
 	onQuietChanged: {
 		// The user overrode quiet during a cast, so stop managing it.
@@ -471,6 +677,13 @@ Singleton {
 		imageSupported: true
 		inlineReplySupported: true
 		onNotification: notification => root.track(notification)
+	}
+
+	Connections {
+		target: server.trackedNotifications
+		function onValuesChanged() { root.syncTracked() }
+		function onObjectInsertedPost(object, index) { root.syncTracked() }
+		function onObjectRemovedPost(object, index) { root.untrack(object) }
 	}
 
 	Timer {

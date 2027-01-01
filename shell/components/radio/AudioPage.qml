@@ -228,7 +228,7 @@ Item {
 				return []
 			}
 			readonly property real rowBlock: Theme.rowInnerHeight
-			readonly property real full: nodeColumn.implicitHeight
+			readonly property real full: nodeModel.length === 0 ? 0 : nodeModel.length * rowBlock + (nodeModel.length - 1) * Theme.menuSpacing
 			readonly property real after: {
 				let reserved = 0
 				if (appHead.visible)
@@ -246,98 +246,101 @@ Item {
 			property string scrollPage: root.page
 			onScrollPageChanged: nodeFlick.contentY = 0
 
-			Flickable {
+			ListView {
 				id: nodeFlick
 				anchors.fill: parent
 				contentWidth: width
-				contentHeight: nodeColumn.implicitHeight
+				contentHeight: nodePane.full
+				model: nodePane.nodeModel
+				spacing: Theme.menuSpacing
 				clip: true
 				boundsBehavior: Flickable.StopAtBounds
 				flickableDirection: Flickable.VerticalFlick
 				interactive: contentHeight > height + 1
+				cacheBuffer: Math.max(120, Theme.rowHeight * 3)
+				onContentHeightChanged: {
+					if (Math.abs(contentHeight - nodePane.full) > 0.5)
+						contentHeight = Qt.binding(() => nodePane.full)
+					contentY = Math.max(0, Math.min(contentY, Math.max(0, contentHeight - height)))
+				}
 
-				Column {
-					id: nodeColumn
+				delegate: Item {
+					id: nodeRow
+					required property var modelData
+					readonly property bool active: {
+						const current = root.page === "microphone" ? AudioState.source : AudioState.sink
+						return current && modelData.id === current.id
+					}
+
 					width: nodeFlick.width
-					spacing: Theme.menuSpacing
+					height: Theme.rowInnerHeight
 
-					Repeater {
-						model: nodePane.nodeModel
+					Rectangle {
+						anchors.fill: parent
+						anchors.leftMargin: Theme.inset
+						anchors.rightMargin: Theme.inset
+						radius: Theme.rowRadius
+						color: nodeHover.containsMouse ? root.ink(active ? Theme.buttonHover : Theme.hover) : (active ? root.ink(Theme.selected) : "transparent")
 
 						Rectangle {
-							id: nodeRow
-							required property var modelData
-							readonly property bool active: {
-								const current = root.page === "microphone" ? AudioState.source : AudioState.sink
-								return current && modelData.id === current.id
-							}
-
-							width: root.menuWidth - Theme.inset * 2
-							x: Theme.inset
-							height: Theme.rowInnerHeight
-							radius: Theme.rowRadius
-							color: nodeHover.containsMouse ? root.ink(active ? Theme.buttonHover : Theme.hover) : (active ? root.ink(Theme.selected) : "transparent")
-
-							Rectangle {
-								id: nodeWell
-								anchors.left: parent.left
-								anchors.leftMargin: 6
-								anchors.verticalCenter: parent.verticalCenter
-								width: Theme.iconWell
-								height: Theme.iconWell
-								radius: Theme.buttonRadius
-								color: root.ink(Theme.wellFill)
-
-								Text {
-									anchors.centerIn: parent
-									text: {
-										const audio = nodeRow.modelData.audio
-										const level = audio ? audio.volume : 0
-										const muted = audio ? audio.muted : false
-										return root.page === "microphone" ? AudioState.micGlyph(level, muted) : AudioState.volumeGlyph(level, muted)
-									}
-									color: Theme.foreground
-									font.family: Theme.iconFont
-									font.pixelSize: Theme.glyphSize
-								}
-							}
+							id: nodeWell
+							anchors.left: parent.left
+							anchors.leftMargin: 6
+							anchors.verticalCenter: parent.verticalCenter
+							width: Theme.iconWell
+							height: Theme.iconWell
+							radius: Theme.buttonRadius
+							color: root.ink(Theme.wellFill)
 
 							Text {
-								id: nodeStatus
-								anchors.right: parent.right
-								anchors.rightMargin: 12
-								anchors.verticalCenter: parent.verticalCenter
-								visible: nodeRow.active
-								text: "Active"
-								color: Theme.foreground
-								font.family: Theme.fontFamily
-								font.pixelSize: Theme.smallSize
-							}
-
-							Text {
-								anchors.left: nodeWell.right
-								anchors.leftMargin: Theme.inset
-								anchors.right: nodeStatus.left
-								anchors.rightMargin: Theme.inset
-								anchors.verticalCenter: parent.verticalCenter
-								text: AudioState.nodeLabel(nodeRow.modelData)
-								color: Theme.foreground
-								font.family: Theme.fontFamily
-								font.pixelSize: Theme.fontSize
-								elide: Text.ElideRight
-							}
-
-							MouseArea {
-								id: nodeHover
-								anchors.fill: parent
-								hoverEnabled: true
-								cursorShape: Qt.PointingHandCursor
-								onClicked: {
-									if (root.page === "microphone")
-										AudioState.selectSource(nodeRow.modelData)
-									else
-										AudioState.selectSink(nodeRow.modelData)
+								anchors.centerIn: parent
+								text: {
+									const audio = nodeRow.modelData.audio
+									const level = audio ? audio.volume : 0
+									const muted = audio ? audio.muted : false
+									return root.page === "microphone" ? AudioState.micGlyph(level, muted) : AudioState.volumeGlyph(level, muted)
 								}
+								color: Theme.foreground
+								font.family: Theme.iconFont
+								font.pixelSize: Theme.glyphSize
+							}
+						}
+
+						Text {
+							id: nodeStatus
+							anchors.right: parent.right
+							anchors.rightMargin: 12
+							anchors.verticalCenter: parent.verticalCenter
+							visible: nodeRow.active
+							text: "Active"
+							color: Theme.foreground
+							font.family: Theme.fontFamily
+							font.pixelSize: Theme.smallSize
+						}
+
+						Text {
+							anchors.left: nodeWell.right
+							anchors.leftMargin: Theme.inset
+							anchors.right: nodeStatus.left
+							anchors.rightMargin: Theme.inset
+							anchors.verticalCenter: parent.verticalCenter
+							text: AudioState.nodeLabel(nodeRow.modelData)
+							color: Theme.foreground
+							font.family: Theme.fontFamily
+							font.pixelSize: Theme.fontSize
+							elide: Text.ElideRight
+						}
+
+						MouseArea {
+							id: nodeHover
+							anchors.fill: parent
+							hoverEnabled: true
+							cursorShape: Qt.PointingHandCursor
+							onClicked: {
+								if (root.page === "microphone")
+									AudioState.selectSource(nodeRow.modelData)
+								else
+									AudioState.selectSink(nodeRow.modelData)
 							}
 						}
 					}
@@ -463,7 +466,7 @@ Item {
 				return []
 			}
 			readonly property real rowBlock: root.rowHeight + Theme.menuSpacing + Config.audio.sliderSlot
-			readonly property real full: appColumn.implicitHeight
+			readonly property real full: appModel.length === 0 ? 0 : appModel.length * rowBlock + (appModel.length - 1) * Theme.menuSpacing
 			readonly property real budget: {
 				let lead = head.implicitHeight
 				if (nodePane.visible)
@@ -481,105 +484,104 @@ Item {
 			property string scrollPage: root.page
 			onScrollPageChanged: appFlick.contentY = 0
 
-			Flickable {
+			ListView {
 				id: appFlick
 				anchors.fill: parent
 				contentWidth: width
-				contentHeight: appColumn.implicitHeight
+				contentHeight: appPane.full
+				model: appPane.appModel
+				spacing: Theme.menuSpacing
 				clip: true
 				boundsBehavior: Flickable.StopAtBounds
 				flickableDirection: Flickable.VerticalFlick
 				interactive: contentHeight > height + 1
+				cacheBuffer: Math.max(120, Theme.rowHeight * 3)
+				onContentHeightChanged: {
+					if (Math.abs(contentHeight - appPane.full) > 0.5)
+						contentHeight = Qt.binding(() => appPane.full)
+					contentY = Math.max(0, Math.min(contentY, Math.max(0, contentHeight - height)))
+				}
 
-				Column {
-					id: appColumn
+				delegate: Column {
+					id: appRow
+					required property var modelData
 					width: appFlick.width
+					height: implicitHeight
 					spacing: Theme.menuSpacing
 
-					Repeater {
-						model: appPane.appModel
+					Item {
+						width: parent.width
+						height: root.rowHeight
 
-						Column {
-							id: appRow
-							required property var modelData
-							width: appColumn.width
-							spacing: Theme.menuSpacing
+						Rectangle {
+							anchors.fill: parent
+							anchors.leftMargin: Theme.inset
+							anchors.rightMargin: Theme.inset
+							radius: Theme.radius
+							color: appMute.containsMouse ? root.ink(Theme.hover) : "transparent"
+						}
 
-							Item {
-								width: parent.width
-								height: root.rowHeight
-
-								Rectangle {
-									anchors.fill: parent
-									anchors.leftMargin: Theme.inset
-									anchors.rightMargin: Theme.inset
-									radius: Theme.radius
-									color: appMute.containsMouse ? root.ink(Theme.hover) : "transparent"
-								}
-
-								Text {
-									id: appIcon
-									anchors.left: parent.left
-									anchors.leftMargin: Theme.menuInset
-									anchors.verticalCenter: parent.verticalCenter
-									text: {
-										const audio = appRow.modelData.audio
-										const level = audio ? audio.volume : 0
-										const muted = audio ? audio.muted : false
-										return root.page === "microphone" ? AudioState.micGlyph(level, muted) : AudioState.volumeGlyph(level, muted)
-									}
-									color: Theme.foreground
-									font.family: Theme.iconFont
-									font.pixelSize: Theme.iconSize
-								}
-
-								Text {
-									anchors.left: appIcon.right
-									anchors.leftMargin: Theme.gap
-									anchors.right: appLevel.left
-									anchors.rightMargin: Theme.gap
-									anchors.verticalCenter: parent.verticalCenter
-									text: AudioState.streamLabel(appRow.modelData)
-									color: Theme.foreground
-									font.family: Theme.fontFamily
-									font.pixelSize: Theme.headingSize
-									elide: Text.ElideRight
-								}
-
-								Text {
-									id: appLevel
-									anchors.right: parent.right
-									anchors.rightMargin: Theme.menuInset
-									anchors.verticalCenter: parent.verticalCenter
-									text: AudioState.levelText(appRow.modelData.audio ? appRow.modelData.audio.volume : 0, appRow.modelData.audio ? appRow.modelData.audio.muted : false)
-									color: appRow.modelData.audio && appRow.modelData.audio.muted ? root.ink(Theme.quiet) : Theme.foreground
-									font.family: Theme.fontFamily
-									font.pixelSize: Theme.fontSize
-								}
-
-								MouseArea {
-									id: appMute
-									anchors.fill: parent
-									hoverEnabled: true
-									cursorShape: Qt.PointingHandCursor
-									onClicked: AudioState.toggleMute(appRow.modelData)
-								}
+						Text {
+							id: appIcon
+							anchors.left: parent.left
+							anchors.leftMargin: Theme.menuInset
+							anchors.verticalCenter: parent.verticalCenter
+							text: {
+								const audio = appRow.modelData.audio
+								const level = audio ? audio.volume : 0
+								const muted = audio ? audio.muted : false
+								return root.page === "microphone" ? AudioState.micGlyph(level, muted) : AudioState.volumeGlyph(level, muted)
 							}
+							color: Theme.foreground
+							font.family: Theme.iconFont
+							font.pixelSize: Theme.iconSize
+						}
 
-							Item {
-								width: parent.width
-								height: Config.audio.sliderSlot
+						Text {
+							anchors.left: appIcon.right
+							anchors.leftMargin: Theme.gap
+							anchors.right: appLevel.left
+							anchors.rightMargin: Theme.gap
+							anchors.verticalCenter: parent.verticalCenter
+							text: AudioState.streamLabel(appRow.modelData)
+							color: Theme.foreground
+							font.family: Theme.fontFamily
+							font.pixelSize: Theme.headingSize
+							elide: Text.ElideRight
+						}
 
-								VolumeBar {
-									anchors.left: parent.left
-									anchors.right: parent.right
-									anchors.verticalCenter: parent.verticalCenter
-									anchors.leftMargin: Theme.menuInset
-									anchors.rightMargin: Theme.menuInset
-									value: appRow.modelData.audio ? appRow.modelData.audio.volume : 0
-									onMoved: amount => AudioState.setVolume(appRow.modelData, amount)
-								}
-							}
+						Text {
+							id: appLevel
+							anchors.right: parent.right
+							anchors.rightMargin: Theme.menuInset
+							anchors.verticalCenter: parent.verticalCenter
+							text: AudioState.levelText(appRow.modelData.audio ? appRow.modelData.audio.volume : 0, appRow.modelData.audio ? appRow.modelData.audio.muted : false)
+							color: appRow.modelData.audio && appRow.modelData.audio.muted ? root.ink(Theme.quiet) : Theme.foreground
+							font.family: Theme.fontFamily
+							font.pixelSize: Theme.fontSize
+						}
+
+						MouseArea {
+							id: appMute
+							anchors.fill: parent
+							hoverEnabled: true
+							cursorShape: Qt.PointingHandCursor
+							onClicked: AudioState.toggleMute(appRow.modelData)
+						}
+					}
+
+					Item {
+						width: parent.width
+						height: Config.audio.sliderSlot
+
+						VolumeBar {
+							anchors.left: parent.left
+							anchors.right: parent.right
+							anchors.verticalCenter: parent.verticalCenter
+							anchors.leftMargin: Theme.menuInset
+							anchors.rightMargin: Theme.menuInset
+							value: appRow.modelData.audio ? appRow.modelData.audio.volume : 0
+							onMoved: amount => AudioState.setVolume(appRow.modelData, amount)
 						}
 					}
 				}

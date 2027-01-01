@@ -83,8 +83,7 @@ float shapeDistance(vec2 p) {
 	return d;
 }
 
-float unitDistance(vec2 p) {
-	float d = shapeDistance(p);
+float unitDistance(vec2 p, float d) {
 	float gx = shapeDistance(p + vec2(1.0, 0.0)) - shapeDistance(p - vec2(1.0, 0.0));
 	float gy = shapeDistance(p + vec2(0.0, 1.0)) - shapeDistance(p - vec2(0.0, 1.0));
 	float grad = max(length(vec2(gx, gy)) * 0.5, 0.001);
@@ -106,7 +105,7 @@ void main() {
 	if (borderWidth >= 0.05 && d < 1.5 && d > -(borderWidth + 2.0)) {
 		vec2 halfSize = vec2(fieldWidth, fieldHeight) * 0.5;
 		float screen = sdRoundBox(p - halfSize, halfSize, 0.0);
-		float ud = unitDistance(p);
+		float ud = unitDistance(p, d);
 		float edge = smoothstep(0.5, 0.0, ud);
 		float band = edge * smoothstep(-borderWidth - 0.5, -borderWidth, ud);
 		float inset = smoothstep(0.25, 0.75, abs(ud - screen));
@@ -122,7 +121,9 @@ void main() {
 
 	vec4 drop = vec4(0.0);
 	if (fill < 1.0) {
-		float shadowDistance = unitDistance(p - shadowOffset) - shadowSpread;
+		vec2 shadowPoint = p - shadowOffset;
+		float shadowD = shapeDistance(shadowPoint);
+		float shadowDistance = unitDistance(shadowPoint, shadowD) - shadowSpread;
 		float shade = 0.5 * (1.0 - erfApprox(shadowDistance / (shadowSigma * 1.41421356)));
 		drop = shadowColor * shade * (1.0 - fill);
 	}

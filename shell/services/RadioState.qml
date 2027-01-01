@@ -23,6 +23,9 @@ Singleton {
 	property real btRssi: Config.radio.rssiUnknown
 	property bool btBatteryLowSeen: false
 	property string btBatteryLowDevice: ""
+	property var radioOutputs: ({})
+	property int radioVisibleCount: 0
+	readonly property bool radioUiVisible: radioVisibleCount > 0
 
 	readonly property bool wifiReady: !Networking.wifiEnabled || wifiWarm
 	readonly property bool btReady: !(bluetooth && bluetooth.enabled) || btWarm
@@ -116,6 +119,22 @@ Singleton {
 			return deviceLabel(a).localeCompare(deviceLabel(b))
 		})
 		return list.slice(0, Config.radio.deviceLimit)
+	}
+
+	function setRadioVisible(output, visible) {
+		const key = String(output || "")
+		const wasVisible = !!radioOutputs[key]
+		if (wasVisible === visible)
+			return
+		const next = Object.assign({}, radioOutputs)
+		if (visible)
+			next[key] = true
+		else
+			delete next[key]
+		radioOutputs = next
+		radioVisibleCount += visible ? 1 : -1
+		if (visible && connectedBt !== null)
+			rssiTimer.restart()
 	}
 
 	function btDevices() {
@@ -551,9 +570,10 @@ Singleton {
 	}
 
 	Timer {
+		id: rssiTimer
 		interval: Config.radio.rssiPoll
 		repeat: true
-		running: root.connectedBt !== null
+		running: root.connectedBt !== null && root.radioUiVisible
 		triggeredOnStart: true
 		onTriggered: {
 			if (rssi.running)
@@ -577,6 +597,8 @@ Singleton {
 
 	onConnectedBtChanged: {
 		btRssi = Config.radio.rssiUnknown
+		if (radioUiVisible)
+			rssiTimer.restart()
 		root.checkBtBattery()
 	}
 }
