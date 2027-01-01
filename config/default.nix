@@ -161,7 +161,7 @@
     variables = {
       EDITOR = "zeditor";
       VISUAL = "zeditor";
-      TERMINAL = "kgx";
+      TERMINAL = "alacritty";
       BROWSER = "firefox";
       PAGER = "less";
       LESS = "-R --use-color";
@@ -209,6 +209,7 @@
       noto-fonts-monochrome-emoji
 
       nerd-fonts.symbols-only
+      nerd-fonts.jetbrains-mono
     ];
   };
 
@@ -284,39 +285,18 @@
           blender
           firefox
           filezilla
-          obs-studio
           cursor-cli
-          herdr-desktop
 
-          pods
           lact
-          coulr
           loupe
-          snoop
-          pinta
-          papers
-          baobab
           bottles
           cartero
           decibels
-          snapshot
           nautilus
           showtime
           resources
           typesetter
           impression
-          file-roller
-
-          gnome-maps
-          gnome-clocks
-          gnome-weather
-          gnome-decoder
-          gnome-console
-          gnome-calendar
-          gnome-calculator
-          gnome-characters
-          gnome-text-editor
-          gnome-sound-recorder
         ];
       };
 
@@ -382,6 +362,103 @@
           clean = {
             enable = true;
             extraArgs = "--keep-since 4d --keep 3";
+          };
+        };
+
+        alacritty = {
+          enable = true;
+
+          settings = {
+            window = {
+              padding = {
+                x = 16;
+                y = 16;
+              };
+
+              dynamic_padding = true;
+              decorations = "none";
+            };
+
+            font = {
+              size = 18.0;
+
+              normal = {
+                family = "JetBrainsMono Nerd Font";
+                style = "Regular";
+              };
+
+              bold = {
+                family = "JetBrainsMono Nerd Font";
+                style = "Bold";
+              };
+
+              italic = {
+                family = "JetBrainsMono Nerd Font";
+                style = "Italic";
+              };
+
+              bold_italic = {
+                family = "JetBrainsMono Nerd Font";
+                style = "Bold Italic";
+              };
+            };
+
+            cursor = {
+              style = {
+                shape = "Beam";
+                blinking = "On";
+              };
+            };
+
+            scrolling = {
+              history = 10000;
+              multiplier = 3;
+            };
+
+            mouse = {
+              hide_when_typing = true;
+            };
+
+            colors = {
+              primary = {
+                background = "#1F1F1F";
+                foreground = "#FFFFFF";
+                dim_foreground = "#4E4E4E";
+                bright_foreground = "#FFFFFF";
+              };
+
+              cursor = {
+                text = "#1F1F1F";
+                cursor = "#FFD900";
+              };
+
+              selection = {
+                text = "#FFFFFF";
+                background = "#303030";
+              };
+
+              normal = {
+                black = "#243342";
+                red = "#c54133";
+                green = "#27ae60";
+                yellow = "#edb20a";
+                blue = "#2479d0";
+                magenta = "#7d3ea0";
+                cyan = "#1d8579";
+                white = "#c9cccd";
+              };
+
+              bright = {
+                black = "#34495e";
+                red = "#e74c3c";
+                green = "#2ecc71";
+                yellow = "#f1c40f";
+                blue = "#3498db";
+                magenta = "#9b59b6";
+                cyan = "#2aa198";
+                white = "#ecf0f1";
+              };
+            };
           };
         };
 
@@ -627,7 +704,7 @@
             };
 
             terminal = {
-              font_fallbacks = [ "DejaVu Sans Mono" ];
+              font_fallbacks = [ "JetBrainsMono Nerd Font" ];
             };
 
             telemetry = {
@@ -783,7 +860,7 @@
           binds = {
             "Mod+Return" = {
               _props.repeat = false;
-              spawn = [ "kgx" ];
+              spawn = [ "alacritty" ];
             };
             "Mod+BackSpace" = {
               _props.repeat = false;
