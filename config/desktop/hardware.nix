@@ -47,9 +47,8 @@
     ];
   };
 
-  services.xserver.videoDriver = [
+  services.xserver.videoDrivers = [
   	"nvidia"
-   	"modeset"
   ];
 
   hardware = {
