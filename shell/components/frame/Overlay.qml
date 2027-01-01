@@ -402,7 +402,7 @@ PanelWindow {
 		z: 2
 		visible: root.focusedHere && height > Config.frame.clipMin
 		width: notices.implicitWidth
-		height: root.focusedHere ? notices.implicitHeight : 0
+		height: root.focusedHere && notices.active ? notices.implicitHeight : 0
 		x: root.width - root.frameThickness - width + root.weld - root.noticeGap
 		y: root.noticeTop + root.noticeGap
 
