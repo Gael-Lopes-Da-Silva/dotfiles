@@ -1,4 +1,5 @@
-// Notification server, toast timers, and the notice history.
+// Notice state. Notification server, toast timers, and persistent history.
+// Options live in config.json "notices".
 
 pragma Singleton
 

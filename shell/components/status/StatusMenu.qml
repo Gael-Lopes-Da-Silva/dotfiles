@@ -1,4 +1,5 @@
-// Menu under the status chip. Shows the calendar, the battery page, or the notice center.
+// Status menu. Panel under the status chip showing calendar, battery, or notice center.
+// Options live in config.json "status".
 import QtQuick
 import qs.components.notifications
 import qs.lib

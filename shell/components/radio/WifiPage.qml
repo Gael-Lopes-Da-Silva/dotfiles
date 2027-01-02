@@ -1,4 +1,5 @@
-// Wi-Fi page of the radio menu: radio toggle, ethernet, networks, and the password field.
+// Wi-Fi page. Radio toggle, ethernet status, network list, and password field.
+// Options live in config.json "radio".
 import QtQuick
 import Quickshell.Networking
 import qs.components.controls

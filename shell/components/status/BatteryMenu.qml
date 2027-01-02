@@ -1,4 +1,5 @@
-// Battery level, remaining time, and power profile. Options live in config.json "battery".
+// Battery menu. Charge level, remaining time, and power profile picker.
+// Options live in config.json "battery".
 import QtQuick
 import Quickshell.Services.UPower
 import qs.services

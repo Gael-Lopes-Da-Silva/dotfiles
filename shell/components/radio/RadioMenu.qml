@@ -1,4 +1,5 @@
-// Menu above the radio chip. Hosts the Wi-Fi, Bluetooth, audio, and microphone pages.
+// Radio menu. Panel above the radio chip hosting the Wi-Fi, Bluetooth, audio, and microphone pages.
+// Options live in config.json "radio".
 import QtQuick
 import qs.lib
 

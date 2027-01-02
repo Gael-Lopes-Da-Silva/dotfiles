@@ -1,4 +1,5 @@
-// Bluetooth page of the radio menu: adapter toggle and paired devices.
+// Bluetooth page. Adapter toggle and paired device list for the radio menu.
+// Options live in config.json "radio".
 import QtQuick
 import qs.components.controls
 import qs.services

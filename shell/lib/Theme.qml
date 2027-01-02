@@ -1,5 +1,5 @@
-// Shared look from config.json "theme": colors, type, spacing, motion, and ink().
-// Sizes that belong to one widget live on that widget's Config section, not here.
+// Shared theme. Exposes colors, type, spacing, and motion from config.json "theme".
+// Widget-specific sizes live on that widget's own Config section, not here.
 
 pragma Singleton
 

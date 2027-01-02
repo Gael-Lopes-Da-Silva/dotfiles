@@ -1,4 +1,5 @@
-// Shared clock, aligned to the next displayed unit and to midnight.
+// Clock state. Shared time source aligned to the next displayed unit and midnight.
+// Options live in config.json "status" and "clock".
 
 pragma Singleton
 

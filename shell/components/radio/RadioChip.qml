@@ -1,4 +1,5 @@
-// Bottom-left chip: Wi-Fi, Bluetooth, audio, and microphone.
+// Radio chip. Bottom-left chip with Wi-Fi, Bluetooth, audio, and microphone buttons.
+// Options live in config.json "radio".
 import QtQuick
 import Quickshell.Bluetooth
 import Quickshell.Networking

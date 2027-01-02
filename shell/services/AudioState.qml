@@ -1,4 +1,5 @@
-// Speakers, microphones, and per-application streams.
+// Audio state. Tracks speakers, microphones, and per-app streams from PipeWire.
+// Options live in config.json "audio".
 
 pragma Singleton
 

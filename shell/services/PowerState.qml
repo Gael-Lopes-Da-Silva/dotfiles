@@ -1,4 +1,5 @@
-// Battery, charger, and power profiles.
+// Power state. Battery level, charger status, and power profiles from UPower.
+// Options live in config.json "battery".
 
 pragma Singleton
 

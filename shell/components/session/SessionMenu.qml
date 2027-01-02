@@ -1,4 +1,5 @@
-// Power actions opened from the session chip. Options live in config.json "session".
+// Session menu. Power actions (suspend, restart, shutdown, logout) from the session chip.
+// Options live in config.json "session".
 import QtQuick
 import Quickshell
 import qs.lib

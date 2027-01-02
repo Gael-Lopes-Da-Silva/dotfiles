@@ -1,4 +1,5 @@
-// Per-screen layer. Hot corners reveal the chips, and this file places every widget in the frame.
+// Overlay. Per-screen layer that places every widget and manages hot-corner chip reveal.
+// Options live in config.json "frame".
 import QtQuick
 import Quickshell
 import Quickshell.Wayland

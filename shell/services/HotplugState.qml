@@ -1,4 +1,5 @@
-// External screens and USB devices, announced through the OSD.
+// Hotplug state. Watches external screens and USB devices, announced through the OSD.
+// Options live in config.json "hotplug".
 
 pragma Singleton
 

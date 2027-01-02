@@ -1,4 +1,5 @@
-// On/off switch used by the wifi and bluetooth headers and the notice-center quiet control.
+// Toggle. On/off switch for wifi, bluetooth, and the notice-center quiet control.
+// Sizes live in config.json "theme".
 import QtQuick
 import qs.lib
 

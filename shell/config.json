@@ -1,8 +1,7 @@
-// Shell configuration.
-// This is the only place option values live. Each section is the widget it controls.
-// theme is the exception: colors, type, and spacing shared by every widget.
-// Sizes are pixels. Times are milliseconds. Fractions run from 0 to 1.
-// Icons are Symbols Nerd Font codepoints.
+// Shell configuration. All option values live here; QML files read but never repeat them.
+// Each section maps to a widget or service. "theme" is shared across all widgets.
+// Sizes are pixels. Times are milliseconds. Fractions run 0 to 1.
+// Icons are Symbols Nerd Font codepoints (hex strings passed to Config.icon()).
 {
   "theme": {
     // Surfaces and text.
@@ -70,7 +69,7 @@
     "scroll": 0.35
   },
 
-  // Screen frame: the border that opens into chips.
+  // Frame. Shader-drawn screen border that cuts rounded panels for open widgets.
   "frame": {
     "thickness": 6,
     "border": "#282828",
@@ -93,7 +92,7 @@
     "clipMin": 2
   },
 
-  // Top-right chip: battery, clock, and the notice bell.
+  // Status chip. Top-right chip with battery, clock, and notice bell buttons.
   "status": {
     "menuWidth": 292,
     // Tallest the status menu can grow, as a fraction of the screen.
@@ -107,7 +106,7 @@
     "clockIcon": "F0150"
   },
 
-  // Calendar page of the status menu.
+  // Calendar. Month view page inside the status menu.
   "clock": {
     "monthSize": 22,
     "yearSize": 16,
@@ -120,7 +119,7 @@
     "weekdays": ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
   },
 
-  // Battery page of the status menu, and the battery glyph used by the chip and OSD.
+  // Battery. Charge level, power profiles, and glyph thresholds for chip, menu, and OSD.
   "battery": {
     "headerHeight": 64,
     "barHeight": 6,
@@ -142,7 +141,7 @@
     "hotLimit": "Limited while the laptop is hot"
   },
 
-  // Toast stack and the notice history in the status menu.
+  // Notices. Toast popups, notification history, and the notice center page.
   "notices": {
     "popupWidth": 340,
     // Tallest the toast stack can grow, as a fraction of the screen.
@@ -177,14 +176,14 @@
     "replyIcon": "F048A"
   },
 
-  // Recording indicator in the top-left corner.
+  // Cast. Recording indicator shown in the top-left corner during screen casts.
   "cast": {
     "icon": "F03D",
     // Turn do-not-disturb on while a cast or recording is active.
     "quiet": true
   },
 
-  // On-screen display for volume, microphone, brightness, power, USB, and screens.
+  // OSD. On-screen display for volume, microphone, brightness, power, USB, and screens.
   "osd": {
     // How long the OSD stays up.
     "hold": 2000,
@@ -207,7 +206,7 @@
     "chargerOffIcon": "F06A6"
   },
 
-  // Application search.
+  // Launcher. Application search panel with fuzzy matching and icon caching.
   "launcher": {
     "width": 440,
     // Fixed height of the launcher panel, in pixels.
@@ -224,7 +223,7 @@
     "iconSizes": ["512x512", "512x512@2", "256x256", "256x256@2", "128x128", "128x128@2", "64x64", "48x48", "32x32"]
   },
 
-  // Wi-Fi and Bluetooth chip and menus. The audio buttons share this chip.
+  // Radio. Wi-Fi and Bluetooth chip, menus, signal strength, and device lists.
   "radio": {
     "menuWidth": 320,
     // Tallest the wifi and bluetooth menus can grow, as a fraction of the screen.
@@ -256,7 +255,7 @@
     "lockIcon": "F033E"
   },
 
-  // Speaker and microphone pages, and the levels the OSD reads.
+  // Audio. Speaker and microphone pages, per-app streams, and OSD volume levels.
   "audio": {
     // Tallest the audio and microphone menus can grow, as a fraction of the screen.
     "menuRatio": 0.48,
@@ -283,7 +282,7 @@
     "micIcons": ["F036D", "F036C"]
   },
 
-  // Bottom-right chip: power.
+  // Session. Bottom-right power chip and the suspend/restart/shutdown/logout menu.
   "session": {
     "menuWidth": 240,
     "powerIcon": "F0425",
@@ -295,7 +294,7 @@
     ]
   },
 
-  // Niri event stream, fullscreen detection, and launcher retries.
+  // Niri. Event stream connection, fullscreen detection, and retry backoff.
   "niri": {
     "eventCommand": ["niri", "msg", "--json", "event-stream"],
     "retry": 1000,
@@ -307,7 +306,7 @@
     "fullscreenMin": 100
   },
 
-  // Screen backlight.
+  // Brightness. Screen backlight polling and OSD integration.
   "brightness": {
     "poll": 250,
     // Slower fallback when no brightness OSD is visible.
@@ -316,7 +315,7 @@
     "epsilon": 0.002
   },
 
-  // External screens and USB devices.
+  // Hotplug. External screen and USB device detection with OSD announcements.
   "hotplug": {
     // Restart the udev monitor this long after it exits.
     "usbRetry": 1000,

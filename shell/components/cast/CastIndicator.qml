@@ -1,4 +1,5 @@
-// Recording indicator in the top-left corner while a cast is active.
+// Cast indicator. Recording badge shown in the top-left corner during a cast.
+// Options live in config.json "cast".
 import QtQuick
 import qs.lib
 

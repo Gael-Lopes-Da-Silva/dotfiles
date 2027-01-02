@@ -1,4 +1,5 @@
-// Screen backlight.
+// Brightness state. Polls the screen backlight and drives the brightness OSD.
+// Options live in config.json "brightness".
 
 pragma Singleton
 

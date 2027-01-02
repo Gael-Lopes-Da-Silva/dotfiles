@@ -1,4 +1,5 @@
-// Draggable level bar on the audio and microphone pages.
+// Volume bar. Draggable level slider on the audio and microphone pages.
+// Options live in config.json "audio".
 import QtQuick
 import qs.lib
 

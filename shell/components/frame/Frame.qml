@@ -1,4 +1,5 @@
-// Screen frame. A shader cuts rounded panels out of the border for each open widget.
+// Frame. Shader-drawn screen border that cuts rounded panels for each open widget.
+// Options live in config.json "frame".
 import QtQuick
 import qs.lib
 

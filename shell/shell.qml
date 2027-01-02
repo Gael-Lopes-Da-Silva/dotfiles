@@ -1,3 +1,6 @@
+// Shell root. Entry point that instantiates the per-screen wallpaper and overlay.
+// Exposes shared state as readonly properties for binding.
+
 import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Io

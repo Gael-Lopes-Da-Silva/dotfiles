@@ -1,4 +1,4 @@
-// Background layer behind the frame. Clicks pass through to the desktop.
+// Wallpaper. Background layer behind the frame; clicks pass through to the desktop.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland

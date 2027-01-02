@@ -1,4 +1,5 @@
-// Bottom-right chip: power.
+// Session chip. Bottom-right chip with the power button.
+// Options live in config.json "session".
 import QtQuick
 import qs.lib
 

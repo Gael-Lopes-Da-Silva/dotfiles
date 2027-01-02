@@ -1,4 +1,5 @@
-// Wi-Fi and Bluetooth lists, signal glyphs, and which radio page is open.
+// Radio state. Wi-Fi and Bluetooth device lists, signal strength, and menu routing.
+// Options live in config.json "radio".
 
 pragma Singleton
 

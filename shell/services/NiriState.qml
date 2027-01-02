@@ -1,4 +1,5 @@
-// Niri events: focus, fullscreen, casts, the launcher, and the OSD timer.
+// Niri state. Consumes the event stream for focus, fullscreen, casts, and window tracking.
+// Options live in config.json "niri".
 
 pragma Singleton
 

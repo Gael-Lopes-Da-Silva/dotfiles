@@ -1,4 +1,5 @@
-// Notice history inside the status menu. Options live in config.json "notices".
+// Notice center. Notification history page inside the status menu.
+// Options live in config.json "notices".
 import QtQuick
 import qs.components.controls
 import qs.services

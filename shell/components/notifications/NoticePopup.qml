@@ -1,4 +1,5 @@
-// Toast stack on the focused screen. Options live in config.json "notices".
+// Notice popup. Toast stack shown on the focused screen.
+// Options live in config.json "notices".
 import QtQuick
 import Quickshell.Services.Notifications
 import qs.services

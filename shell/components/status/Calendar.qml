@@ -1,4 +1,5 @@
-// Month calendar shown from the status chip. Options live in config.json "clock".
+// Calendar. Month view shown from the status chip clock button.
+// Options live in config.json "clock".
 import QtQuick
 import qs.services
 import qs.lib

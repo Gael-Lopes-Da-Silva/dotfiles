@@ -1,4 +1,5 @@
-// Application search. Options live in config.json "launcher".
+// Launcher. Application search with fuzzy matching and lazy icon loading.
+// Options live in config.json "launcher".
 import QtQuick
 import Quickshell
 import Quickshell.Io

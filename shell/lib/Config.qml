@@ -1,5 +1,5 @@
-// Loads config.json and exposes one object per section.
-// Edit config.json to change a value. This file does not repeat those values.
+// Config loader. Reads config.json and exposes one property per section.
+// All option values live in config.json; this file only parses and serves them.
 
 pragma Singleton
 

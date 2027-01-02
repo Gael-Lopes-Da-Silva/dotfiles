@@ -1,4 +1,5 @@
-// Speaker or microphone page: the default device and the per-app streams.
+// Audio page. Speaker or microphone page with default device and per-app streams.
+// Options live in config.json "audio".
 import QtQuick
 import qs.components.controls
 import qs.services

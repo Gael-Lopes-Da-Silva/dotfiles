@@ -1,4 +1,5 @@
-// Top-right chip: battery, clock, and the notice bell. Options live in config.json "status".
+// Status chip. Top-right chip with battery, clock, and notice bell buttons.
+// Options live in config.json "status".
 import QtQuick
 import Quickshell
 import qs.services

@@ -1,4 +1,5 @@
-// On-screen display for volume, microphone, brightness, power, USB, and screens.
+// OSD. On-screen display for volume, microphone, brightness, power, USB, and screens.
+// Options live in config.json "osd".
 import QtQuick
 import qs.services
 import qs.lib
