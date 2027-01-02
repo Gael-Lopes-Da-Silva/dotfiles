@@ -283,6 +283,7 @@
           blender
           firefox
           filezilla
+          obs-studio
           cursor-cli
 
           lact
